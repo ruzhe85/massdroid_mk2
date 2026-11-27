@@ -2,7 +2,7 @@ package net.asksakis.massdroidv2.ui.components
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import net.asksakis.massdroidv2.ui.shared.i18n.Text
 import androidx.compose.runtime.Composable
 
 /**

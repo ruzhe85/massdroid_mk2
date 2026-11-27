@@ -1,0 +1,38 @@
+package net.asksakis.massdroidv2.ui.shared.i18n
+
+/** The Now Playing screen, its sheets and the queue beside it. */
+internal val zhNowPlaying: Map<String, String> = mapOf(
+    "Album Info" to "专辑信息",
+    "About the album, under the cover" to "在封面下方显示专辑简介",
+    "Move playback to another player" to "将播放转移到其他播放器",
+    "Name, crossfade, normalization" to "名称、交叉淡入淡出、标准化",
+    "Guests add songs with a QR code" to "客人可用二维码点歌",
+    "No lyrics available" to "暂无歌词",
+    "Lyrics earlier" to "歌词向前",
+    "Lyrics later" to "歌词向后",
+    "This Track" to "当前曲目",
+    "What is playing now" to "正在播放的内容",
+    "Album of the current track" to "当前曲目的专辑",
+    "Artist, what is playing now" to "正在播放的艺人",
+    "Album, what is playing now" to "正在播放的专辑",
+    "Playlist, what is playing now" to "正在播放的播放列表",
+    "Podcast, what is playing now" to "正在播放的播客",
+    "Audiobook, what is playing now" to "正在播放的有声书",
+    "Radio, what is playing now" to "正在播放的电台",
+    "Genre, what is playing now" to "正在播放的流派",
+    "Autoplay on" to "自动续播：开",
+    "Autoplay off" to "自动续播：关",
+    "Autoplay, this queue refills itself" to "自动续播：队列会自动补满",
+    "This queue refills itself." to "此队列会自动补满。",
+    "Encrypted, paired" to "已加密，已配对",
+    "Encrypted, not paired" to "已加密，未配对",
+    "Not encrypted" to "未加密",
+    "Not paired" to "未配对",
+    "0 drops" to "无丢帧",
+    "calibrate in player settings for tighter BT sync" to "可在播放器设置中校准，以获得更紧的蓝牙同步",
+    "Sync delay is set on the device" to "同步延迟由设备设定",
+    "Delay can be adjusted while this speaker plays" to "此音箱播放时可调整延迟",
+    "Output dithering" to "输出抖动",
+    "Sound compressor" to "声音压缩器",
+    "Stream audio to this phone via Sendspin" to "通过 Sendspin 将音频串流到此手机"
+)

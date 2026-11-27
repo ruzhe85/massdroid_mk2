@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
+import net.asksakis.massdroidv2.ui.shared.i18n.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment

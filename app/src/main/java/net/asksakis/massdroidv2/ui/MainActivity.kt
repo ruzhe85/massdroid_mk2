@@ -60,7 +60,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.material3.Text
+import net.asksakis.massdroidv2.ui.shared.i18n.Text
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog

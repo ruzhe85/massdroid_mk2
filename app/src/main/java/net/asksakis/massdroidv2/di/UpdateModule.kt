@@ -9,7 +9,7 @@ import net.asksakis.massdroidv2.data.update.UpdateAssetName
 @Module
 @InstallIn(SingletonComponent::class)
 object UpdateModule {
-    /** The phone APK of a release, named as release.yml publishes it. */
+    /** The phone APK of a release, named as the fork's build.yml publishes it. */
     @Provides
-    fun updateAssetName(): UpdateAssetName = UpdateAssetName { version -> "massdroid-v$version.apk" }
+    fun updateAssetName(): UpdateAssetName = UpdateAssetName { version -> "massmk2-$version.apk" }
 }

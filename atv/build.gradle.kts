@@ -14,6 +14,10 @@ val localProperties = Properties().apply {
     if (file.exists()) load(file.inputStream())
 }
 
+/** 与手机端同一套 fork 版本号，来源见根目录 gradle.properties。 */
+val mk2VersionName: String = providers.gradleProperty("mk2VersionName").getOrElse("1.0.0")
+val mk2VersionCode: Int = providers.gradleProperty("mk2VersionCode").orNull?.toIntOrNull() ?: 1
+
 android {
     namespace = "net.asksakis.massdroidv2.tv"
     compileSdk = 36
@@ -24,12 +28,13 @@ android {
     ndkVersion = "27.3.13750724"
 
     defaultConfig {
-        applicationId = "net.asksakis.massdroidv2.tv"
+        // 同手机端：fork 用独立包名，可与上游 TV 版并存。
+        applicationId = "cn.ruzhe.massmk2.tv"
         minSdk = 26
         targetSdk = 35
-        // Versioned in lockstep with the phone app so the TV APK in a release matches the tag.
-        versionCode = 50
-        versionName = "2.44.0"
+        // 与手机端共用同一套 fork 版本号（根目录 gradle.properties，CI 用 -P 覆盖）。
+        versionCode = mk2VersionCode
+        versionName = mk2VersionName
 
         // Only the ABIs :core builds its native code for. Without this filter, AndroidX libraries
         // add a lib/x86 folder without our native libraries, so the app would install on an x86
@@ -157,7 +162,7 @@ android {
 // automotive bundle uses (app/build.gradle.kts). Both are set here rather than in the flavor,
 // because F-Droid reads the package and the version from this file with a regex and must keep
 // seeing the TV package and N. The GitHub and F-Droid builds keep the TV package.
-val playTvApplicationId = "net.asksakis.massdroidv2"
+val playTvApplicationId = "cn.ruzhe.massmk2"
 val playTvVersionOffset = 2_000_000
 
 androidComponents {

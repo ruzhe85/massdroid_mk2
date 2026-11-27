@@ -36,8 +36,9 @@ class AppUpdateChecker @Inject constructor(
         private const val PREFS_NAME = "app_update_prefs"
         private const val KEY_LAST_CHECK = "last_check_ms"
         private const val CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000L
+        // 本 fork 从自己的仓库取更新，不再指向上游：上游的包名、签名与资源名都对不上。
         private const val GITHUB_RELEASES_URL =
-            "https://api.github.com/repos/sfortis/massdroid_native/releases"
+            "https://api.github.com/repos/ruzhe85/massdroid_mk2/releases"
     }
 
     data class UpdateInfo(
@@ -121,7 +122,10 @@ class AppUpdateChecker @Inject constructor(
                     return@withContext CheckResult.Error("No matching GitHub release found")
                 }
 
-                val latestVersion = releaseJson.optString("tag_name").removePrefix("v")
+                // 本 fork 的正式 tag 形如 v2.44.0-mk2：去掉前缀和自研后缀再比版本。
+                val latestVersion = releaseJson.optString("tag_name")
+                    .removePrefix("v")
+                    .removeSuffix("-mk2")
                 val currentVersion = getCurrentVersion()
 
                 if (!isNewerVersion(currentVersion, latestVersion)) {

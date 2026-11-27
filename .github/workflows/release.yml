@@ -3,6 +3,9 @@ on:
   push:
     tags:
       - 'v*'
+      # MK2 自研正式版由 build.yml 以 v{versionName}-mk2 发布，走自己的签名与分发；
+      # 排除掉，免得这条上游流程在没有上游密钥的环境里重跑一遍并变红。
+      - '!v*-mk2'
 
 permissions:
   contents: write

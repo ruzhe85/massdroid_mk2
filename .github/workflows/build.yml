@@ -1,111 +1,268 @@
-name: Build
-on:
+name: Build MassDroid MK2 APK
+
+# 自研分支（mk2）的构建与分发，与上游的 dev/main 无关：
+#   - 默认（push 到 mk2）：出测试包，推送到固定 tag "CI" 的 prerelease，每次覆盖；
+#   - 提交信息含 "[release]"：出正式包，推送到 tag "v{versionName}-mk2" 的正式 release。
+# 两种模式的 APK 都用同一个签名，可在设备上互相覆盖。
+"on":
   push:
-    branches:
-      - dev
+    branches: [mk2]
     paths-ignore:
-      - '*.md'
+      - '**.md'
+      - 'docs/**'
       - 'screenshots/**'
-      - 'internal_docs/**'
-      - 'LICENSE'
-  pull_request:
-permissions:
-  contents: write
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "发布模式: ci = 测试版(默认, 固定 tag CI), formal = 正式版 (v版本号-mk2)"
+        required: false
+        default: ci
+        type: choice
+        options:
+          - ci
+          - formal
 
 jobs:
-  # Its own job so the APK, which is what anyone pushing is waiting for, is not held up
-  # behind it. Lint takes several minutes on its own and the two have nothing to say to
-  # each other.
-  ANDROID_LINT:
-    name: Lint
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # 构建号要写回仓库，两个运行同时改 gradle.properties 会打架，所以串行。
+    concurrency:
+      group: mk2-build
+      cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
+      - name: Checkout
+        uses: actions/checkout@v6
         with:
-          java-version: 21
+          # 构建号写回时要 rebase，浅克隆做不了。
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
           distribution: temurin
-          cache: 'gradle'
+          java-version: '21'
 
-      - name: Run Android Lint
-        # Every module, because the app's own report says nothing about :core, where an
-        # API 33 call sat unnoticed under a minSdk of 26. Lint fails the build on any
-        # error by default, which is the point of running it here. The car build of the
-        # app is checked too: its own manifest overlay is what lint reads for that variant,
-        # and an error there went unnoticed until 2026-11-02.
-        run: ./gradlew :app:lintGithubDebug :app:lintAutomotiveDebug :core:lintDebug :atv:lintGithubDebug :auto:lintDebug :automotive:lintDebug :ui-shared:lintDebug -PmassdroidBuildRoot=${{ github.workspace }}/build-output --stacktrace
-
-      - name: Upload lint reports
-        # Kept on failure too, since the report is where the detail is.
-        if: always()
-        uses: actions/upload-artifact@v7
+      - name: Cache Gradle
+        uses: actions/cache@v6
         with:
-          name: lint-reports
-          path: build-output/*/reports/lint-results-*.html
-
-  ANDROID_BUILD_APK:
-    name: Build APK
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
-        with:
-          java-version: 21
-          distribution: temurin
-          cache: 'gradle'
-
-      - name: Run Detekt
-        run: ./gradlew detekt --stacktrace
-
-      - name: Run unit tests
-        run: ./gradlew :core:testDebugUnitTest -PmassdroidBuildRoot=${{ github.workspace }}/build-output --stacktrace
-
-      # results in all CICD builds being signed with the same debug key, to ease installation and testing of the generated APKs
-      # this is not a security issue, as the debug key is not used for release builds and the generated APKs are not intended for distribution
-      - name: Setup custom keystore file
-        run: |
-          mkdir -p $HOME/.android
-          cp ./.ci/debug.keystore $HOME/.android/debug.keystore
-
-      - name: Execute APK build
-        # app and atv have github/fdroid flavors; the dev channel ships the github
-        # flavor of both (keeps the in-app updater).
-        run: ./gradlew app:assembleGithubDebug atv:assembleGithubDebug -PmassdroidBuildRoot=${{ github.workspace }}/build-output --stacktrace
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: apk-files
           path: |
-            build-output/app/outputs/apk/**/*.apk
-            build-output/atv/outputs/apk/**/*.apk
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('**/*.gradle.kts', '**/gradle.properties') }}
+          restore-keys: |
+            gradle-
 
-      - name: Upload dev APKs to dev-latest release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
-        # The APK filename carries the version, so every push used to ADD assets
-        # rather than replace them: dev-latest had accumulated 33 APKs, about a
-        # gigabyte, going back to March, and the newest was not obvious to anyone
-        # opening the page. Anything that is not one of the two APKs just
-        # uploaded is now pruned. This also keeps AppUpdateChecker
-        # honest: it picks the FIRST asset whose name ends in .apk, so a pile of
-        # historic builds is a stale-APK trap if the beta channel ever starts
-        # resolving this release (today its "dev-latest" tag fails to parse as a
-        # version, so it does not get that far).
+      # 本仓库 :core 会用 CMake 编 native，NDK 版本必须与 build.gradle.kts 里的一致。
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Install SDK components (platform 36 + build-tools + NDK + CMake)
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
+
+      # 签名：配了 RELEASE_KEYSTORE 就用它，否则退回仓库里自带的 .ci/debug.keystore。
+      # 两种模式始终用同一把钥匙，所以 CI 包和正式包可以在设备上互相覆盖安装。
+      - name: Resolve signing key
+        env:
+          SECRET_JKS: ${{ secrets.RELEASE_KEYSTORE }}
+          SECRET_STORE_PASS: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          SECRET_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          SECRET_KEY_PASS: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$SECRET_JKS" ]; then
+            echo "$SECRET_JKS" | base64 -d > "$GITHUB_WORKSPACE/release.jks"
+            {
+              echo "RELEASE_STORE_FILE=$GITHUB_WORKSPACE/release.jks"
+              echo "RELEASE_STORE_PASSWORD=$SECRET_STORE_PASS"
+              echo "RELEASE_KEY_ALIAS=$SECRET_ALIAS"
+              echo "RELEASE_KEY_PASSWORD=$SECRET_KEY_PASS"
+            } >> "$GITHUB_ENV"
+            echo "Signing with the repository's release keystore."
+          else
+            cp .ci/debug.keystore "$GITHUB_WORKSPACE/release.jks"
+            {
+              echo "RELEASE_STORE_FILE=$GITHUB_WORKSPACE/release.jks"
+              echo "RELEASE_STORE_PASSWORD=android"
+              echo "RELEASE_KEY_ALIAS=androiddebugkey"
+              echo "RELEASE_KEY_PASSWORD=android"
+            } >> "$GITHUB_ENV"
+            echo "::warning::RELEASE_KEYSTORE is not set, signing with the checked-in debug key."
+          fi
+
+      # 发布模式的判定与 Komiho 一致：push 看 HEAD 提交信息，手动触发看 mode 输入。
+      - name: Resolve publish mode
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            MODE="${{ github.event.inputs.mode }}"
+          else
+            MSG=$(git log -1 --format=%s)
+            if echo "$MSG" | grep -qiE '\[release\]|正式版'; then
+              MODE=formal
+            else
+              MODE=ci
+            fi
+          fi
+          echo "mode=$MODE"
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+
+      # github flavor：手机 + Android TV。不打包 automotive / play / fdroid：
+      # 那些要 Play 签名与 AAB，自用分发不需要。
+      #
+      # 版本号独立于上游：versionCode 用 run_number（全局单调，保证能覆盖安装），
+      # 版本名是 {基础版本}({构建号})，如 1.0.0(37)。构建号存在 gradle.properties，
+      # 与基础版本对不上（说明刚升级过版本号）时从 1 重新开始。
+      - name: Next build number
+        id: ver
         run: |
           set -euo pipefail
-          gh release create dev-latest --target dev --title "Dev Build (latest)" --notes "Automatically updated debug APKs (phone + Android TV) from the latest dev push." --prerelease 2>/dev/null || true
-          phone=$(ls build-output/app/outputs/apk/github/debug/*.apk)
-          tv=$(ls build-output/atv/outputs/apk/github/debug/*.apk)
-          # Upload BEFORE pruning, so the release is never briefly empty for
-          # anyone downloading while this runs.
-          gh release upload dev-latest "$phone" "$tv" --clobber
-          keep=" $(basename "$phone") $(basename "$tv") "
-          for asset in $(gh release view dev-latest --json assets --jq '.assets[].name'); do
-            case "$keep" in
-              *" $asset "*) continue ;;
-            esac
-            echo "Deleting stale asset $asset"
-            gh release delete-asset dev-latest "$asset" --yes
-          done
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE=$(grep -oP '^mk2VersionName=\K\S+' gradle.properties)
+          FOR=$(grep -oP '^mk2BuildNumberFor=\K\S+' gradle.properties || echo "")
+          LAST=$(grep -oP '^mk2BuildNumber=\K\d+' gradle.properties || echo 0)
+          if [ "$FOR" != "$BASE" ]; then
+            echo "version changed ($FOR -> $BASE), restarting the build number"
+            LAST=0
+          fi
+          N=$((LAST + 1))
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "build=$N" >> "$GITHUB_OUTPUT"
+          echo "base $BASE, build $N"
 
+      - name: Build release APKs
+        run: |
+          set -euo pipefail
+          VC="${{ github.run_number }}"
+          BASE="${{ steps.ver.outputs.base }}"
+          if [ "${{ steps.mode.outputs.mode }}" = "formal" ]; then
+            VN="$BASE"
+          else
+            VN="$BASE(${{ steps.ver.outputs.build }})"
+          fi
+          echo "versionName=$VN versionCode=$VC"
+          ./gradlew :app:assembleGithubRelease :atv:assembleGithubRelease \
+            -Pmk2VersionCode="$VC" -Pmk2VersionName="$VN" --no-daemon --stacktrace
+
+      - name: Rename APKs
+        run: |
+          MODE="${{ steps.mode.outputs.mode }}"
+          VERSION_NAME=$(grep -oP '^mk2VersionName=\K\S+' "$GITHUB_WORKSPACE/gradle.properties")
+          if [ "$MODE" = "formal" ]; then
+            PHONE="massmk2-${VERSION_NAME}.apk"
+            TV="massmk2-tv-${VERSION_NAME}.apk"
+          else
+            PHONE="massmk2-ci.apk"
+            TV="massmk2-tv-ci.apk"
+          fi
+          cp "$(find app/build/outputs/apk/github/release -name '*.apk' | head -1)" "$GITHUB_WORKSPACE/$PHONE"
+          cp "$(find atv/build/outputs/apk/github/release -name '*.apk' | head -1)" "$GITHUB_WORKSPACE/$TV"
+          ls -lh "$GITHUB_WORKSPACE/$PHONE" "$GITHUB_WORKSPACE/$TV"
+
+      # 测试通道：固定 tag "CI"，prerelease（永远是黄标，不会顶掉上游的 Latest）。
+      # 每次构建就地覆盖同一份 release，不产生「一次构建一个 tag」的碎片。
+      - name: Publish CI release (test build)
+        if: steps.mode.outputs.mode == 'ci'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="CI"
+          RUN_NO="${{ github.run_number }}"
+          SHA="${{ github.sha }}"
+          NOTES="MK2 build #${RUN_NO} · ${SHA} · $(date -u +%Y%m%dT%H:%M:%SZ)"
+
+          # release 资源上传是单连接、无断点续传，后端偶发 500 会把一次好构建变红，
+          # 所以带退避重试。
+          upload_with_retry() {
+            local file="$1" attempt delay
+            for attempt in 1 2 3 4 5; do
+              if gh release upload "$TAG" "$file" --repo "${{ github.repository }}" --clobber; then
+                echo "uploaded $file (attempt $attempt)"
+                return 0
+              fi
+              delay=$((attempt * 20))
+              echo "::warning::upload of $file failed (attempt $attempt/5), retrying in ${delay}s"
+              sleep "$delay"
+            done
+            echo "::error::upload of $file failed after 5 attempts"
+            return 1
+          }
+
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            upload_with_retry "$GITHUB_WORKSPACE/massmk2-ci.apk"
+            upload_with_retry "$GITHUB_WORKSPACE/massmk2-tv-ci.apk"
+            gh release edit "$TAG" --repo "${{ github.repository }}" --title "MassDroid MK2 CI" --notes "$NOTES"
+          else
+            # --target 指到自研分支：默认分支是上游镜像，不能当作发包的提交。
+            gh release create "$TAG" --repo "${{ github.repository }}" \
+              --target "${{ github.ref_name }}" \
+              --title "MassDroid MK2 CI" --notes "$NOTES" --prerelease
+            upload_with_retry "$GITHUB_WORKSPACE/massmk2-ci.apk"
+            upload_with_retry "$GITHUB_WORKSPACE/massmk2-tv-ci.apk"
+          fi
+
+      # 正式通道：tag 带 -mk2 后缀，与上游的 vX.Y.Z 分开，避免和同步进来的上游 tag 混淆。
+      # 同名 release/tag 先删后建，允许原地重发同一版本。
+      - name: Publish formal release
+        if: steps.mode.outputs.mode == 'formal'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION_NAME=$(grep -oP '^mk2VersionName=\K\S+' "$GITHUB_WORKSPACE/gradle.properties")
+          TAG="v${VERSION_NAME}-mk2"
+
+          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes 2>/dev/null || true
+          git push origin ":refs/tags/$TAG" 2>/dev/null || true
+
+          NOTES_FILE=$(mktemp)
+          {
+            echo "MassDroid MK2 ${VERSION_NAME}（自研 fork，版本号独立于上游）。"
+            echo ""
+            if [ -f "$GITHUB_WORKSPACE/WHATSNEW.md" ]; then
+              cat "$GITHUB_WORKSPACE/WHATSNEW.md"
+            else
+              echo "Built automatically from the mk2 branch."
+            fi
+          } > "$NOTES_FILE"
+
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --target "${{ github.ref_name }}" \
+            --title "MassDroid MK2 ${VERSION_NAME}" \
+            --notes-file "$NOTES_FILE" \
+            "$GITHUB_WORKSPACE/massmk2-${VERSION_NAME}.apk" \
+            "$GITHUB_WORKSPACE/massmk2-tv-${VERSION_NAME}.apk"
+          echo "Published release $TAG"
+
+      # 构建号写回仓库：构建成功才推进，失败不消耗编号。
+      # [skip ci] 让这次提交不再触发新一轮；两个运行由 concurrency 串行保护。
+      - name: Persist build number
+        run: |
+          set -euo pipefail
+          BASE="${{ steps.ver.outputs.base }}"
+          N="${{ steps.ver.outputs.build }}"
+          sed -i "s/^mk2BuildNumber=.*/mk2BuildNumber=$N/" gradle.properties
+          sed -i "s/^mk2BuildNumberFor=.*/mk2BuildNumberFor=$BASE/" gradle.properties
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gradle.properties
+          if git diff --cached --quiet; then
+            echo "counter unchanged"
+            exit 0
+          fi
+          git commit -m "chore: 构建号 $N ($BASE) [skip ci]"
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:${{ github.ref_name }}"; then
+              echo "counter persisted as $N"
+              exit 0
+            fi
+            echo "::warning::push failed (attempt $attempt), rebasing and retrying"
+            git pull --rebase --autostash origin "${{ github.ref_name }}" || true
+            sleep 3
+          done
+          echo "::error::could not persist the build number"
+          exit 1

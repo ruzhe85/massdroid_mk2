@@ -13,7 +13,6 @@ import net.asksakis.massdroidv2.ui.components.launchCustomTab
 import net.asksakis.massdroidv2.ui.components.rememberSignInDraft
 import net.asksakis.massdroidv2.ui.components.MdSlider
 import kotlin.math.roundToInt
-import net.asksakis.massdroidv2.ui.components.MdButton
 import net.asksakis.massdroidv2.ui.components.MdIconButton
 import net.asksakis.massdroidv2.ui.components.SETTINGS_ROW_INSET
 import net.asksakis.massdroidv2.ui.components.SETTINGS_SCREEN_BOTTOM_PADDING
@@ -31,21 +30,18 @@ import net.asksakis.massdroidv2.ui.components.SettingsTone
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,7 +53,6 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.PrivacyTip
-import androidx.compose.material.icons.filled.Coffee
 import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Explore
@@ -85,7 +80,6 @@ import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Speaker
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -93,7 +87,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import net.asksakis.massdroidv2.ui.shared.i18n.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -494,16 +488,14 @@ private fun AboutScreen(viewModel: SettingsViewModel, modifier: Modifier = Modif
 }
 
 /**
- * The mark, the name, the version and the one ask, centred at the top of About.
+ * The mark, the name and the version, centred at the top of About.
  *
  * The same shape the Phylax about screen uses, and for the same reason: the first thing
- * on the screen should say which app this is and what version, and the support button is
- * the only thing here anybody is being asked for. It is also the only place the support
- * link appears, so it carries the Buy Me a Coffee orange rather than a theme colour.
+ * on the screen should say which app this is and what version. This fork has no tip jar,
+ * so the hero carries nothing else.
  */
 @Composable
 private fun AboutHero() {
-    val context = LocalContext.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -521,29 +513,12 @@ private fun AboutHero() {
             text = stringResource(R.string.app_name),
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold)
         )
+        // 版本名已带构建号（如 1.0.0(37)），再拼 versionCode 会重复一遍。
         Text(
-            text = "${net.asksakis.massdroidv2.BuildConfig.VERSION_NAME} " +
-                "(${net.asksakis.massdroidv2.BuildConfig.VERSION_CODE})",
+            text = net.asksakis.massdroidv2.BuildConfig.VERSION_NAME,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        // Google Play's payments policy does not allow a link to outside tips.
-        if (!net.asksakis.massdroidv2.BuildConfig.IS_PLAY_STORE) SupportButton(context)
-    }
-}
-
-@Composable
-private fun SupportButton(context: android.content.Context) {
-    MdButton(
-        onClick = { launchCustomTab(context, SUPPORT_URL) },
-        colors = ButtonDefaults.buttonColors(
-            containerColor = SUPPORT_ORANGE,
-            contentColor = SUPPORT_ON_ORANGE
-        )
-    ) {
-        Icon(Icons.Filled.Coffee, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text("Buy me a coffee")
     }
 }
 
@@ -582,19 +557,6 @@ private fun UpdateCheckItem(state: UpdateUiState, onCheck: () -> Unit) {
 
 /** Matches the mark size the Phylax about screen uses. */
 private val ABOUT_LOGO_SIZE = 96.dp
-
-/** One address, used by the single support button in the hero. */
-private const val SUPPORT_URL = "https://www.buymeacoffee.com/sfortis"
-
-/**
- * The Buy Me a Coffee brand orange, and a dark ink that reads on it.
- *
- * Fixed rather than taken from the theme, in both light and dark: the palette in Theme.kt
- * is grayscale from end to end, so a theme colour would make this button look like every
- * other control on the screen.
- */
-private val SUPPORT_ORANGE = Color(0xFFFF813F)
-private val SUPPORT_ON_ORANGE = Color(0xFF1F1F1F)
 
 // endregion
 

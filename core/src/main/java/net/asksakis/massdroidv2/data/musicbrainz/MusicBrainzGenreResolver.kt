@@ -527,7 +527,7 @@ class MusicBrainzGenreResolver @Inject constructor(
         /** Bound variables per `IN` query, under the 999 SQLite allows on older Android. */
         const val SQL_IN_CHUNK = 500
         const val BASE = "https://musicbrainz.org/ws/2"
-        const val USER_AGENT = "MassDroid/2.x ( https://github.com/sfortis/massdroid_native )"
+        const val USER_AGENT = "MassDroidMK2/2.x ( https://github.com/ruzhe85/massdroid_mk2 )"
         // MusicBrainz genres are stable, so entries are kept for 90 days; a miss
         // is retried after 14 days in case the artist is new.
         const val CACHE_MS = 90L * 24 * 60 * 60 * 1000

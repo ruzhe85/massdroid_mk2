@@ -125,7 +125,7 @@ class WikipediaSummaries @Inject constructor(
         const val TAG = "WikipediaSummaries"
         const val WIKIDATA_BASE = "https://www.wikidata.org/w/api.php"
         const val WIKIPEDIA_BASE = "https://en.wikipedia.org/api/rest_v1/page/summary"
-        const val USER_AGENT = "MassDroid/2.x ( https://github.com/sfortis/massdroid_native )"
+        const val USER_AGENT = "MassDroidMK2/2.x ( https://github.com/ruzhe85/massdroid_mk2 )"
         const val HTTP_NOT_FOUND = 404
         const val HTTP_UNAVAILABLE = 503
     }

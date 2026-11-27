@@ -17,6 +17,13 @@ val localProperties = Properties().apply {
 }
 
 /**
+ * 独立于上游的版本号：默认值在根目录 gradle.properties，CI 用 -P 覆盖成
+ * versionCode = github.run_number、versionName = 1.0.0(run_number)。
+ */
+val mk2VersionName: String = providers.gradleProperty("mk2VersionName").getOrElse("1.0.0")
+val mk2VersionCode: Int = providers.gradleProperty("mk2VersionCode").orNull?.toIntOrNull() ?: 1
+
+/**
  * Where the copied release notes land, kept out of the source tree because it is a build
  * product: the file itself stays at the root of the repo, which is where it is written
  * and where the release workflow reads it from.
@@ -76,11 +83,13 @@ android {
     ndkVersion = "27.3.13750724"
 
     defaultConfig {
-        applicationId = "net.asksakis.massdroidv2"
+        // 本 fork 的独立身份：与上游 net.asksakis.massdroidv2 不同，两者可以并存安装，
+        // 也不会被上游的更新器/签名覆盖。namespace 保持上游不变，Kotlin 包名不用动。
+        applicationId = "cn.ruzhe.massmk2"
         minSdk = 26
         targetSdk = 36
-        versionCode = 50
-        versionName = "2.44.0"
+        versionCode = mk2VersionCode
+        versionName = mk2VersionName
 
         // Only the ABIs :core builds its native code for. Without this filter, AndroidX libraries
         // add a lib/x86 folder without our native libraries, so the app would install on an x86

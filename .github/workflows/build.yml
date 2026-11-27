@@ -75,9 +75,10 @@ jobs:
           SECRET_KEY_PASS: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           if [ -n "$SECRET_JKS" ]; then
-            echo "$SECRET_JKS" | base64 -d > "$GITHUB_WORKSPACE/release.jks"
+            echo "$SECRET_JKS" | base64 -d > "$GITHUB_WORKSPACE/release.p12"
             {
-              echo "RELEASE_STORE_FILE=$GITHUB_WORKSPACE/release.jks"
+              echo "RELEASE_STORE_FILE=$GITHUB_WORKSPACE/release.p12"
+              echo "RELEASE_STORE_TYPE=PKCS12"
               echo "RELEASE_STORE_PASSWORD=$SECRET_STORE_PASS"
               echo "RELEASE_KEY_ALIAS=$SECRET_ALIAS"
               echo "RELEASE_KEY_PASSWORD=$SECRET_KEY_PASS"
@@ -87,6 +88,7 @@ jobs:
             cp .ci/debug.keystore "$GITHUB_WORKSPACE/release.jks"
             {
               echo "RELEASE_STORE_FILE=$GITHUB_WORKSPACE/release.jks"
+              echo "RELEASE_STORE_TYPE=JKS"
               echo "RELEASE_STORE_PASSWORD=android"
               echo "RELEASE_KEY_ALIAS=androiddebugkey"
               echo "RELEASE_KEY_PASSWORD=android"

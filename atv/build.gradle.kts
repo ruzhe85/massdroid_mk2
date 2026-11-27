@@ -50,6 +50,10 @@ android {
                 ?: System.getenv("RELEASE_STORE_FILE")
             if (storeFilePath != null) {
                 storeFile = file(storeFilePath)
+                // 与手机端同一把钥匙，类型也由同一个环境变量给。
+                storeType = localProperties.getProperty("RELEASE_STORE_TYPE")
+                    ?: System.getenv("RELEASE_STORE_TYPE")
+                    ?: "JKS"
                 storePassword = localProperties.getProperty("RELEASE_STORE_PASSWORD")
                     ?: System.getenv("RELEASE_STORE_PASSWORD")
                 keyAlias = localProperties.getProperty("RELEASE_KEY_ALIAS")

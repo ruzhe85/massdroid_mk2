@@ -105,6 +105,11 @@ android {
                 ?: System.getenv("RELEASE_STORE_FILE")
             if (storeFilePath != null) {
                 storeFile = file(storeFilePath)
+                // 本 fork 的正式钥匙是 openssl 生成的 PKCS12（本机没有 keytool）；
+                // 退回仓库自带的 .ci/debug.keystore 时是 JKS，所以要显式指定。
+                storeType = localProperties.getProperty("RELEASE_STORE_TYPE")
+                    ?: System.getenv("RELEASE_STORE_TYPE")
+                    ?: "JKS"
                 storePassword = localProperties.getProperty("RELEASE_STORE_PASSWORD")
                     ?: System.getenv("RELEASE_STORE_PASSWORD")
                 keyAlias = localProperties.getProperty("RELEASE_KEY_ALIAS")

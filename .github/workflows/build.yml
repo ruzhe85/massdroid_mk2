@@ -255,29 +255,34 @@ jobs:
           echo "Published release $TAG"
 
       # 构建号写回仓库：构建成功才推进，失败不消耗编号。
-      # [skip ci] 让这次提交不再触发新一轮；两个运行由 concurrency 串行保护。
+      # 以远端为基准重建提交（不是 rebase 自己那条补丁）——两次运行都会改同一行，
+      # rebase 必然冲突，之前就因为这一点静默地什么都没写回去。
       - name: Persist build number
         run: |
           set -euo pipefail
+          BRANCH="${{ github.ref_name }}"
           BASE="${{ steps.ver.outputs.base }}"
           N="${{ steps.ver.outputs.build }}"
-          sed -i "s/^mk2BuildNumber=.*/mk2BuildNumber=$N/" gradle.properties
-          sed -i "s/^mk2BuildNumberFor=.*/mk2BuildNumberFor=$BASE/" gradle.properties
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add gradle.properties
-          if git diff --cached --quiet; then
-            echo "counter unchanged"
-            exit 0
-          fi
-          git commit -m "chore: 构建号 $N ($BASE) [skip ci]"
           for attempt in 1 2 3; do
-            if git push origin "HEAD:${{ github.ref_name }}"; then
-              echo "counter persisted as $N"
+            git fetch --quiet origin "$BRANCH"
+            git checkout --quiet -B counter "origin/$BRANCH"
+            R=$(grep -oP '^mk2BuildNumber=\K\d+' gradle.properties || echo 0)
+            T=$(( R > N ? R : N ))
+            echo "remote=$R build=$N -> writing $T"
+            sed -i "s/^mk2BuildNumber=.*/mk2BuildNumber=$T/" gradle.properties
+            sed -i "s/^mk2BuildNumberFor=.*/mk2BuildNumberFor=$BASE/" gradle.properties
+            if git diff --quiet; then
+              echo "counter already $T, nothing to write"
               exit 0
             fi
-            echo "::warning::push failed (attempt $attempt), rebasing and retrying"
-            git pull --rebase --autostash origin "${{ github.ref_name }}" || true
+            git commit -am "chore: 构建号 $T ($BASE) [skip ci]"
+            if git push origin "counter:$BRANCH"; then
+              echo "counter persisted as $T"
+              exit 0
+            fi
+            echo "::warning::push failed (attempt $attempt), retrying from the new remote head"
             sleep 3
           done
           echo "::error::could not persist the build number"

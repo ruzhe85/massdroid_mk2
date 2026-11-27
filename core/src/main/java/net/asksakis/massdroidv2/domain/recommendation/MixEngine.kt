@@ -97,7 +97,9 @@ data class CandidateTrack(
      */
     val verified: Boolean = true,
     /** Where the candidate came from; decides who may close the mix (see [orderAutoplaySeedTail]). */
-    val source: CandidateSource = CandidateSource.DISCOVERY
+    val source: CandidateSource = CandidateSource.DISCOVERY,
+    /** Which route and seed found the candidate, for the debug dump of the queue only. */
+    val origin: String = ""
 )
 
 /** Origin of a [CandidateTrack]. */
@@ -357,7 +359,11 @@ class MixEngine @Inject constructor() {
             deduped
         } else {
             // `deduped` is score-ordered, so this keeps the best off-family ones.
-            Log.d(TAG, "off-family capped: ${offFamily.size} -> $offFamilyCap (on-family ${onFamily.size})")
+            Log.d(
+                TAG,
+                "unverified (off-family and inherited) capped: ${offFamily.size} -> $offFamilyCap " +
+                    "(on-family ${onFamily.size})"
+            )
             onFamily + offFamily.take(offFamilyCap)
         }
         val scored = discoveryWeightedOrder(pool, discovery, random)
@@ -730,7 +736,7 @@ class MixEngine @Inject constructor() {
 
     @VisibleForTesting
     internal fun trackDedupeKey(track: Track): String {
-        val key = trackIdentityKey(track.artistNames.substringBefore(","), track.name)
+        val key = trackIdentityKey(trackFirstArtistName(track), track.name)
         return key.ifBlank { track.uri }
     }
 

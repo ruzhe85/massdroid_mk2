@@ -123,9 +123,15 @@ jobs:
         id: ver
         run: |
           set -euo pipefail
-          BASE=$(grep -oP '^mk2VersionName=\K\S+' gradle.properties)
-          FOR=$(grep -oP '^mk2BuildNumberFor=\K\S+' gradle.properties || echo "")
-          LAST=$(grep -oP '^mk2BuildNumber=\K\d+' gradle.properties || echo 0)
+          BRANCH="${{ github.ref_name }}"
+          # 前一个运行可能刚把构建号推上去，而本次 checkout 还是旧提交，
+          # 所以以远端为准读计数，否则会重复发出同一个版本名。
+          git fetch --quiet origin "$BRANCH" || true
+          SRC="origin/$BRANCH:gradle.properties"
+          if ! git cat-file -e "$SRC" 2>/dev/null; then SRC="gradle.properties"; fi
+          BASE=$(git show "$SRC" | grep -oP '^mk2VersionName=\K\S+')
+          FOR=$(git show "$SRC" | grep -oP '^mk2BuildNumberFor=\K\S+' || echo "")
+          LAST=$(git show "$SRC" | grep -oP '^mk2BuildNumber=\K\d+' || echo 0)
           if [ "$FOR" != "$BASE" ]; then
             echo "version changed ($FOR -> $BASE), restarting the build number"
             LAST=0

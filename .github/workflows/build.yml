@@ -181,7 +181,9 @@ jobs:
           TAG="CI"
           RUN_NO="${{ github.run_number }}"
           SHA="${{ github.sha }}"
-          NOTES="MK2 build #${RUN_NO} · ${SHA} · $(date -u +%Y%m%dT%H:%M:%SZ)"
+          # 不要写 "#编号"：GitHub 会把裸 #3 当 issue/PR 引用去解析，
+          # 这个 fork 里没有 #3，它就去上游找，结果卡片显示成 "… build sfortis#3"。
+          NOTES="MK2 build ${RUN_NO} · ${SHA:0:7} · $(date -u +%Y%m%dT%H:%MZ)"
 
           # release 资源上传是单连接、无断点续传，后端偶发 500 会把一次好构建变红，
           # 所以带退避重试。
@@ -205,13 +207,19 @@ jobs:
             upload_with_retry "$GITHUB_WORKSPACE/massmk2-tv-ci.apk"
             gh release edit "$TAG" --repo "${{ github.repository }}" --title "MassDroid MK2 CI" --notes "$NOTES"
           else
-            # --target 指到自研分支：默认分支是上游镜像，不能当作发包的提交。
+            # --target 用本次构建的提交，不用分支名：分支名会让 tag 停在被创建那一刻的 HEAD。
             gh release create "$TAG" --repo "${{ github.repository }}" \
-              --target "${{ github.ref_name }}" \
+              --target "$SHA" \
               --title "MassDroid MK2 CI" --notes "$NOTES" --prerelease
             upload_with_retry "$GITHUB_WORKSPACE/massmk2-ci.apk"
             upload_with_retry "$GITHUB_WORKSPACE/massmk2-tv-ci.apk"
           fi
+
+          # tag 跟着最新一次构建走，否则它永远停在第一次创建的位置，
+          # 页面上会显示"落后 mk2 十几个提交"，看起来像混进了不该有的东西。
+          gh api -X PATCH "repos/${{ github.repository }}/git/refs/tags/$TAG" \
+            -f sha="$SHA" -F force=true >/dev/null \
+            || echo "::warning::could not move the $TAG tag to $SHA"
 
       # 正式通道：tag 带 -mk2 后缀，与上游的 vX.Y.Z 分开，避免和同步进来的上游 tag 混淆。
       # 同名 release/tag 先删后建，允许原地重发同一版本。

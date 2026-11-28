@@ -1,4 +1,4 @@
-name: Build MassDroid MK2 APK
+name: Build Massorca APK
 
 # 自研分支（mk2）的构建与分发，与上游的 dev/main 无关：
 #   - 默认（push 到 mk2）：出测试包，推送到固定 tag "CI" 的 prerelease，每次覆盖；

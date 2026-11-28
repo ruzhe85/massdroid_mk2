@@ -60,6 +60,21 @@ jobs:
         with:
           packages: 'platform-tools'
 
+      # NDK 一个包就 ~1GB，每次运行重下一次要占掉一半构建时间。
+      # 缓存的是 setup-android 装 SDK 的那个目录下的四个子目录；key 里写死版本，
+      # 升级 NDK/platform 时改 key 让它自然失效，不会拿到半旧半新的 SDK。
+      - name: Cache Android SDK (NDK / platform / build-tools / CMake)
+        uses: actions/cache@v6
+        with:
+          path: |
+            /usr/local/lib/android/sdk/ndk
+            /usr/local/lib/android/sdk/platforms/android-36
+            /usr/local/lib/android/sdk/build-tools/36.0.0
+            /usr/local/lib/android/sdk/cmake
+          key: android-sdk-ndk27.3.13750724-cmake3.22.1-platform36-bt36.0.0
+          restore-keys: |
+            android-sdk-
+
       - name: Install SDK components (platform 36 + build-tools + NDK + CMake)
         run: |
           yes | sdkmanager --licenses > /dev/null 2>&1 || true

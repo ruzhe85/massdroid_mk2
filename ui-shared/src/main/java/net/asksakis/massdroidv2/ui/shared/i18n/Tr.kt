@@ -23,7 +23,7 @@ object Tr {
     private val cache = ConcurrentHashMap<String, String>(1024)
 
     private val tables: List<Map<String, String>> by lazy {
-        listOf(zhCommon, zhNowPlaying, zhSettings, zhBrowse, zhExtra, zhWords)
+        listOf(zhCommon, zhNowPlaying, zhSettings, zhBrowse, zhExtra, zhWords, zhCore)
     }
 
     /**
@@ -42,7 +42,11 @@ object Tr {
         Regex("^All (\\d+)$") to { m -> "全部 ${m.groupValues[1]} 项" },
         Regex("^(.+) left$") to { m -> "剩余 ${m.groupValues[1]}" },
         Regex("^(.+) ago$") to { m -> "${m.groupValues[1]} 前" },
-        Regex("^Tuning into (.+) Radio$") to { m -> "正在调谐 ${m.groupValues[1]} 电台" }
+        Regex("^Tuning into (.+) Radio$") to { m -> "正在调谐 ${m.groupValues[1]} 电台" },
+        // 带插值的整句：字面量里拼了条目名，查表匹配不到，只能按模式换。
+        Regex("^Remove \"(.+)\" from your library\\? This also removes any items it contains\\.$") to
+            { m -> "从资料库移除「${m.groupValues[1]}」？其中的条目也会一并移除。" },
+        Regex("^No queue on (.+)$") to { m -> "「${m.groupValues[1]}」上没有队列" }
     )
 
     fun enabled(): Boolean = force ?: Locale.getDefault().language.startsWith("zh")

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MassDroid MK2</string>
+    <string name="app_name">Massorca</string>
     <string name="shortcut_smart_mix">Smart Mix</string>
     <string name="shortcut_smart_mix_long">Generate Smart Mix</string>
     <string name="shortcut_play_now">Play Now</string>

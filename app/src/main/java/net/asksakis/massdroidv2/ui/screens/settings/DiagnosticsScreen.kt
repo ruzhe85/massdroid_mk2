@@ -100,7 +100,7 @@ private fun VersionsItem(serverVersion: String?) {
  */
 private fun copyToClipboard(context: Context, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText("MassDroid versions", text))
+    clipboard.setPrimaryClip(ClipData.newPlainText("Massorca versions", text))
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
         Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
     }
@@ -144,7 +144,7 @@ private fun ShareLogsItem(serverVersion: String?, enabled: Boolean) {
                     status = null
                     runCatching {
                         context.startActivity(
-                            Intent.createChooser(intent, "Share MassDroid logs")
+                            Intent.createChooser(intent, "Share Massorca logs")
                         )
                     }.onFailure {
                         status = "Couldn't share the logs. ${it.message ?: "No app could receive them."}"

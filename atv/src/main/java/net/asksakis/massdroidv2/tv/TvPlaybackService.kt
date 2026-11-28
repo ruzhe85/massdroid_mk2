@@ -115,7 +115,7 @@ class TvPlaybackService : Service() {
         // cross-device media controls and shown on every phone on the account as a
         // "MassDroid TV / SHIELD Android TV" card with a dead play button, while the
         // TV is on another app entirely. The session goes active when a stream does.
-        mediaSession = MediaSessionCompat(this, "MassDroidTv").apply {
+        mediaSession = MediaSessionCompat(this, "MassorcaTv").apply {
             setCallback(mediaCallback)
             isActive = false
         }
@@ -130,7 +130,7 @@ class TvPlaybackService : Service() {
             volumeCoordinator = sendspinVolumeCoordinator,
             noiseConnector = sendspinNoiseConnector,
             shortcutDispatcher = shortcutDispatcher,
-            clientName = "MassDroid TV",
+            clientName = "Massorca TV",
             onConnectionStateChanged = {},
             onTargetChanged = {},
             onActive = { mainHandler.post { onStreamActive() } },
@@ -311,7 +311,7 @@ class TvPlaybackService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(meta?.title?.takeIf { it.isNotBlank() } ?: "MassDroid TV")
+            .setContentTitle(meta?.title?.takeIf { it.isNotBlank() } ?: "Massorca TV")
             .setContentText(meta?.artist?.takeIf { it.isNotBlank() } ?: "Ready as a synced speaker")
             .setLargeIcon(meta?.art)
             .setContentIntent(contentIntent)

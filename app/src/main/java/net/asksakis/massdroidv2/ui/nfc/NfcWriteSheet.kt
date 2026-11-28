@@ -573,6 +573,6 @@ private fun resultMessage(result: NfcWriteResult): String = when (result) {
         "This tag holds ${result.tagBytes} bytes and ${result.neededBytes} are needed. " +
             "An NTAG215 has room for it."
     NfcWriteResult.ReadOnly -> "This tag is locked and cannot be written."
-    NfcWriteResult.Unsupported -> "This tag cannot hold the kind of message MassDroid writes."
+    NfcWriteResult.Unsupported -> "This tag cannot hold the kind of message Massorca writes."
     is NfcWriteResult.Failed -> "The tag moved away before it was written. Hold it still and try again."
 }

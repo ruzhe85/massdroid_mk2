@@ -175,7 +175,7 @@ private fun WelcomeStep(onStart: () -> Unit) {
         MdButton(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text("Get started") }
         Spacer(Modifier.height(16.dp))
         Text(
-            text = "MassDroid works with your own Music Assistant server.",
+            text = "Massorca works with your own Music Assistant server.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

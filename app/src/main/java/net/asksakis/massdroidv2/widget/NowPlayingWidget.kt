@@ -490,7 +490,7 @@ class NowPlayingWidget : GlanceAppWidget() {
     private fun SubtitleLine(snapshot: NowPlayingWidgetSnapshot, size: TextUnit, centred: Boolean) {
         val text = when {
             snapshot.hasTrack -> snapshot.artist
-            snapshot.playerName.isBlank() -> "Open MassDroid to pick a player"
+            snapshot.playerName.isBlank() -> "Open Massorca to pick a player"
             snapshot.connected -> snapshot.playerName
             else -> "${snapshot.playerName} (not connected)"
         }

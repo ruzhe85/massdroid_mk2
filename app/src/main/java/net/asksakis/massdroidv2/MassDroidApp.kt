@@ -96,10 +96,10 @@ class MassDroidApp : Application(), ImageLoaderFactory {
                     val certChain = KeyChain.getCertificateChain(this@MassDroidApp, alias)
                     if (privateKey != null && certChain != null) {
                         wsClient.configureMtls(privateKey, certChain)
-                        Log.d("MassDroidApp", "mTLS loaded on startup: $alias")
+                        Log.d("MassorcaApp", "mTLS loaded on startup: $alias")
                     }
                 } catch (e: Exception) {
-                    Log.e("MassDroidApp", "Failed to load mTLS cert: ${e.message}")
+                    Log.e("MassorcaApp", "Failed to load mTLS cert: ${e.message}")
                 }
             }
             // Load saved credentials for token-fallback
@@ -107,7 +107,7 @@ class MassDroidApp : Application(), ImageLoaderFactory {
             val password = settingsRepository.password.first()
             if (username.isNotBlank() && password.isNotBlank()) {
                 wsClient.setSavedCredentials(username, password)
-                Log.d("MassDroidApp", "Saved credentials loaded for user: $username")
+                Log.d("MassorcaApp", "Saved credentials loaded for user: $username")
             }
             wsClient.markStartupReady()
         }
@@ -118,7 +118,7 @@ class MassDroidApp : Application(), ImageLoaderFactory {
         appScope.launch {
             val previousMs = settingsRepository.resetLegacySyncDelayOnce()
             if (previousMs != null && previousMs != 0) {
-                Log.i("MassDroidApp", "Legacy Sendspin sync delay of ${previousMs}ms reset to 0")
+                Log.i("MassorcaApp", "Legacy Sendspin sync delay of ${previousMs}ms reset to 0")
             }
         }
 
@@ -127,7 +127,7 @@ class MassDroidApp : Application(), ImageLoaderFactory {
             try {
                 playHistoryRepository.cleanup(retentionMonths = 6)
             } catch (e: Exception) {
-                Log.e("MassDroidApp", "Play history cleanup failed: ${e.message}")
+                Log.e("MassorcaApp", "Play history cleanup failed: ${e.message}")
             }
         }
 
@@ -139,10 +139,10 @@ class MassDroidApp : Application(), ImageLoaderFactory {
                     val includeBeta = settingsRepository.includeBetaUpdates.first()
                     val result = appUpdateChecker.checkForUpdates(force = false, includePrerelease = includeBeta)
                     if (result is net.asksakis.massdroidv2.data.update.AppUpdateChecker.CheckResult.UpdateAvailable) {
-                        Log.d("MassDroidApp", "Update available: ${result.info.version}")
+                        Log.d("MassorcaApp", "Update available: ${result.info.version}")
                     }
                 } catch (e: Exception) {
-                    Log.d("MassDroidApp", "Background update check skipped: ${e.message}")
+                    Log.d("MassorcaApp", "Background update check skipped: ${e.message}")
                 }
             }
         }
@@ -179,7 +179,7 @@ class MassDroidApp : Application(), ImageLoaderFactory {
                             runCatching {
                                 smartListeningRepository.backfillBlockedArtistAliases(fingerprint)
                             }.onFailure {
-                                Log.w("MassDroidApp", "Blocked-artist expansion failed: ${it.message}")
+                                Log.w("MassorcaApp", "Blocked-artist expansion failed: ${it.message}")
                             }
                         }
                         // Defer the library enrichment past the cold-start RPC burst
@@ -218,9 +218,9 @@ class MassDroidApp : Application(), ImageLoaderFactory {
                 )
                 androidx.media3.session.MediaController.Builder(this@MassDroidApp, sessionToken)
                     .buildAsync()
-                Log.d("MassDroidApp", "PlaybackService controller connected")
+                Log.d("MassorcaApp", "PlaybackService controller connected")
             } catch (e: Exception) {
-                Log.e("MassDroidApp", "PlaybackService connect failed: ${e.message}")
+                Log.e("MassorcaApp", "PlaybackService connect failed: ${e.message}")
             }
         }
     }

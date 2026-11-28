@@ -240,7 +240,7 @@ private fun UpdatesSection(version: String, canCheck: Boolean, status: UpdateChe
     Text(if (canCheck) "Updates" else "Version", style = MaterialTheme.typography.titleMedium)
     Spacer(Modifier.height(4.dp))
     Text(
-        "MassDroid TV $version",
+        "Massorca TV $version",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )

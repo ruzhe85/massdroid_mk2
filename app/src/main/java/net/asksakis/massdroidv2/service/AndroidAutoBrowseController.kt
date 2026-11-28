@@ -228,7 +228,7 @@ class AndroidAutoBrowseController(
                         MediaMetadata.Builder()
                             .setIsBrowsable(true)
                             .setIsPlayable(false)
-                            .setTitle("MassDroid")
+                            .setTitle("Massorca")
                             .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
                             .build()
                     )

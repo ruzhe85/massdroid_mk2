@@ -45,7 +45,7 @@ class TvMiniPlayerViewModel @Inject constructor(
 
     val selectedPlayer: StateFlow<Player?> = playerRepository.selectedPlayer
 
-    /** MA player id of this device's own Sendspin player (the local "MassDroid TV"). */
+    /** MA player id of this device's own Sendspin player (the local "Massorca TV"). */
     val localPlayerId: StateFlow<String?> = settingsRepository.sendspinClientId
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

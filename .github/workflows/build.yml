@@ -183,7 +183,7 @@ jobs:
           SHA="${{ github.sha }}"
           # 不要写 "#编号"：GitHub 会把裸 #3 当 issue/PR 引用去解析，
           # 这个 fork 里没有 #3，它就去上游找，结果卡片显示成 "… build sfortis#3"。
-          NOTES="MK2 build ${RUN_NO} · ${SHA:0:7} · $(date -u +%Y%m%dT%H:%MZ)"
+          NOTES="Massorca build ${RUN_NO} · ${SHA:0:7} · $(date -u +%Y%m%dT%H:%MZ)"
 
           # release 资源上传是单连接、无断点续传，后端偶发 500 会把一次好构建变红，
           # 所以带退避重试。
@@ -205,12 +205,12 @@ jobs:
           if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             upload_with_retry "$GITHUB_WORKSPACE/massmk2-ci.apk"
             upload_with_retry "$GITHUB_WORKSPACE/massmk2-tv-ci.apk"
-            gh release edit "$TAG" --repo "${{ github.repository }}" --title "MassDroid MK2 CI" --notes "$NOTES"
+            gh release edit "$TAG" --repo "${{ github.repository }}" --title "Massorca CI" --notes "$NOTES"
           else
             # --target 用本次构建的提交，不用分支名：分支名会让 tag 停在被创建那一刻的 HEAD。
             gh release create "$TAG" --repo "${{ github.repository }}" \
               --target "$SHA" \
-              --title "MassDroid MK2 CI" --notes "$NOTES" --prerelease
+              --title "Massorca CI" --notes "$NOTES" --prerelease
             upload_with_retry "$GITHUB_WORKSPACE/massmk2-ci.apk"
             upload_with_retry "$GITHUB_WORKSPACE/massmk2-tv-ci.apk"
           fi
@@ -237,7 +237,7 @@ jobs:
 
           NOTES_FILE=$(mktemp)
           {
-            echo "MassDroid MK2 ${VERSION_NAME}（自研 fork，版本号独立于上游）。"
+            echo "Massorca ${VERSION_NAME}（自研 fork，版本号独立于上游）。"
             echo ""
             if [ -f "$GITHUB_WORKSPACE/WHATSNEW.md" ]; then
               cat "$GITHUB_WORKSPACE/WHATSNEW.md"
@@ -248,7 +248,7 @@ jobs:
 
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
             --target "${{ github.ref_name }}" \
-            --title "MassDroid MK2 ${VERSION_NAME}" \
+            --title "Massorca ${VERSION_NAME}" \
             --notes-file "$NOTES_FILE" \
             "$GITHUB_WORKSPACE/massmk2-${VERSION_NAME}.apk" \
             "$GITHUB_WORKSPACE/massmk2-tv-${VERSION_NAME}.apk"

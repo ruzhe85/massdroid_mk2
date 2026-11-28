@@ -85,7 +85,7 @@ private fun UpdateDialog(
                 Spacer(Modifier.height(8.dp))
                 val sizeMb = info.fileSizeBytes / BYTES_PER_MB
                 Text(
-                    "MassDroid TV ${info.version} is available" + if (sizeMb > 0) " ($sizeMb MB)." else ".",
+                    "Massorca TV ${info.version} is available" + if (sizeMb > 0) " ($sizeMb MB)." else ".",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

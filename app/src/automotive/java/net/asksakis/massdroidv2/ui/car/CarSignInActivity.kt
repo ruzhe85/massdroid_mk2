@@ -561,7 +561,7 @@ private fun CarPlayerSettings(
 ) {
     val compNames = listOf("Off", "Soft", "Medium", "Hard")
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text("MassDroid player", style = MaterialTheme.typography.titleLarge)
+        Text("Massorca player", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(4.dp))
         Text(
             "Audio output for this car. Compression and dithering apply live; " +

@@ -228,7 +228,7 @@ private fun ForgetServerDialog(name: String, onConfirm: () -> Unit, onDismiss: (
         title = { Text("Forget this server?") },
         text = {
             Text(
-                "MassDroid forgets $name and the sign-in it saved for it. " +
+                "Massorca forgets $name and the sign-in it saved for it. " +
                     "To use it again, sign in with your username and password."
             )
         },

@@ -281,10 +281,10 @@ class PlaybackService : MediaLibraryService() {
     private fun createConnectionNotificationChannel() {
         val channel = NotificationChannel(
             CONN_CHANNEL_ID,
-            "MassDroid Connection",
+            "Massorca Connection",
             NotificationManager.IMPORTANCE_MIN
         ).apply {
-            description = "Shows MassDroid connection status"
+            description = "Shows Massorca connection status"
             setShowBadge(false)
             setSound(null, null)
             enableLights(false)
@@ -316,7 +316,7 @@ class PlaybackService : MediaLibraryService() {
         )
 
         val notification = NotificationCompat.Builder(this, CONN_CHANNEL_ID)
-            .setContentTitle("MassDroid")
+            .setContentTitle("Massorca")
             .setContentText(text)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentIntent(contentIntent)

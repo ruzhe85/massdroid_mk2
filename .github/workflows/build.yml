@@ -60,6 +60,12 @@ jobs:
         with:
           packages: 'platform-tools'
 
+      # setup-android 装的 SDK 属于 root，缓存恢复时要按 root 的权限去写，
+      # 会刷一堆 "Cannot utime / Cannot change mode" 并且可能恢复出没有执行位的 NDK。
+      # 先把它交还给 runner 用户，缓存才既安静又可靠。
+      - name: Take ownership of the SDK directory
+        run: sudo chown -R "$(id -u)":"$(id -g)" "$ANDROID_SDK_ROOT"
+
       # NDK 一个包就 ~1GB，每次运行重下一次要占掉一半构建时间。
       # 缓存的是 setup-android 装 SDK 的那个目录下的四个子目录；key 里写死版本，
       # 升级 NDK/platform 时改 key 让它自然失效，不会拿到半旧半新的 SDK。

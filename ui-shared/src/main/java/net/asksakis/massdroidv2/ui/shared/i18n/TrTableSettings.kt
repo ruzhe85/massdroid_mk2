@@ -35,7 +35,7 @@ internal val zhSettings: Map<String, String> = mapOf(
     // Version and diagnostics
     "Version, updates, and what's new" to "版本、更新与更新内容",
     "Versions, logs, and battery optimization" to "版本、日志与电池优化",
-    "MassDroid versions" to "MassDroid 版本信息",
+    "Massorca versions" to "Massorca 版本信息",
     "Copy versions" to "复制版本信息",
     "Bug reports" to "问题反馈",
     "Privacy policy" to "隐私政策",
@@ -47,7 +47,7 @@ internal val zhSettings: Map<String, String> = mapOf(
     "Collecting logs" to "正在收集日志",
     "Share logs" to "分享日志",
     "Share logs?" to "分享日志？",
-    "Share MassDroid logs" to "分享 MassDroid 日志",
+    "Share Massorca logs" to "分享 Massorca 日志",
     "A zip of the last day" to "最近一天的压缩包",
     "The last day stays on this phone for Share logs. Turning it off deletes it." to
         "最近一天的日志会保留在本机供「分享日志」使用。关闭即删除。",

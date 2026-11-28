@@ -11,7 +11,7 @@ internal val zhExtra: Map<String, String> = mapOf(
     "Pick a server you used before, or type its address." to "选择你之前用过的服务器，或输入其地址。",
     "Found on your network. Tap one to go on." to "已在局域网中找到。点选一个继续。",
     "Looking for Music Assistant on your network." to "正在局域网内查找 Music Assistant。",
-    "MassDroid works with your own Music Assistant server." to "MassDroid 使用你自己的 Music Assistant 服务器。",
+    "Massorca works with your own Music Assistant server." to "Massorca 使用你自己的 Music Assistant 服务器。",
     "What's Music Assistant?" to "什么是 Music Assistant？",
     "Connect to your server first" to "请先连接服务器",
     "Connecting to your server..." to "正在连接服务器…",
@@ -32,8 +32,8 @@ internal val zhExtra: Map<String, String> = mapOf(
     "Client certificate (optional)" to "客户端证书（可选）",
     "Use a client certificate" to "使用客户端证书",
     "Version and privacy" to "版本与隐私",
-    "MassDroid Connection" to "MassDroid 连接",
-    "Shows MassDroid connection status" to "显示 MassDroid 连接状态",
+    "Massorca Connection" to "Massorca 连接",
+    "Shows Massorca connection status" to "显示 Massorca 连接状态",
     "Open settings" to "打开设置",
     "Not now" to "暂不",
 
@@ -54,7 +54,7 @@ internal val zhExtra: Map<String, String> = mapOf(
     "Your music, in every room" to "你的音乐，遍布每个房间",
     "Pick a speaker, or group a few, and move the music between rooms." to
         "选择一个音箱，或将几个组合起来，让音乐在房间之间流动。",
-    "Open MassDroid to pick a player" to "打开 MassDroid 选择播放器",
+    "Open Massorca to pick a player" to "打开 Massorca 选择播放器",
     "Up next" to "接下来",
     "Nothing playing" to "没有正在播放的内容",
     "Nothing is playing yet. The first guest song starts it." to "还没有播放内容。第一首客人点播的歌会开始播放。",
@@ -194,13 +194,13 @@ internal val zhExtra: Map<String, String> = mapOf(
     "Applying, playback restarts" to "正在应用，播放将重新开始",
     "Applies immediately" to "立即生效",
     "Score stats and recommendation DB actions" to "评分统计与推荐数据库操作",
-    "MassDroid player" to "MassDroid 播放器",
+    "Massorca player" to "Massorca 播放器",
 
     // NFC
     "NFC is switched off. Turn it on to write a tag." to "NFC 已关闭。开启后可写入标签。",
     "Open NFC settings" to "打开 NFC 设置",
     "This phone has no NFC chip, so tags cannot be written here." to "此手机没有 NFC 芯片，无法写入标签。",
-    "This tag cannot hold the kind of message MassDroid writes." to "此标签无法容纳 MassDroid 写入的这类信息。",
+    "This tag cannot hold the kind of message Massorca writes." to "此标签无法容纳 Massorca 写入的这类信息。",
     "This tag is locked and cannot be written." to "此标签已锁定，无法写入。",
     "The tag moved away before it was written. Hold it still and try again." to
         "写入过程中标签移开了。请保持不动后重试。",

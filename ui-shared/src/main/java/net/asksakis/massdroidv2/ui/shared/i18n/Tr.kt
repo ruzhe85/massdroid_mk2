@@ -23,7 +23,7 @@ object Tr {
     private val cache = ConcurrentHashMap<String, String>(1024)
 
     private val tables: List<Map<String, String>> by lazy {
-        listOf(zhCommon, zhNowPlaying, zhSettings, zhBrowse, zhExtra)
+        listOf(zhCommon, zhNowPlaying, zhSettings, zhBrowse, zhExtra, zhWords)
     }
 
     /**

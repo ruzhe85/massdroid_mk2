@@ -423,9 +423,9 @@ private fun UpdatePrompt(checker: net.asksakis.massdroidv2.data.update.AppUpdate
         val fileSizeMb = info.fileSizeBytes / (1024 * 1024)
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { if (!isDownloading) checker.dismissPendingUpdate() },
-            title = { androidx.compose.material3.Text("Update Available") },
+            title = { Text("Update Available") },
             text = {
-                androidx.compose.material3.Text(
+                Text(
                     "Version ${info.version} is available${if (fileSizeMb > 0) " (${fileSizeMb}MB)" else ""}.\n\n${info.releaseNotes.take(300)}"
                 )
             },
@@ -445,9 +445,9 @@ private fun UpdatePrompt(checker: net.asksakis.massdroidv2.data.update.AppUpdate
                     enabled = !isDownloading
                 ) {
                     if (isDownloading) {
-                        androidx.compose.material3.Text("Downloading...")
+                        Text("Downloading...")
                     } else {
-                        androidx.compose.material3.Text("Download & Install")
+                        Text("Download & Install")
                     }
                 }
             },
@@ -456,7 +456,7 @@ private fun UpdatePrompt(checker: net.asksakis.massdroidv2.data.update.AppUpdate
                     onClick = { checker.dismissPendingUpdate() },
                     enabled = !isDownloading
                 ) {
-                    androidx.compose.material3.Text("Later")
+                    Text("Later")
                 }
             }
         )

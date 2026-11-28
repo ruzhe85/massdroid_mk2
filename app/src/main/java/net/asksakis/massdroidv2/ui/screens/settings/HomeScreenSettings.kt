@@ -11,13 +11,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -43,9 +40,13 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /**
- * The home screen's settings page: the Music Assistant rows under the app's own sections, each
- * with a switch, in the order they show. A row is moved by its handle. The choice and the order
- * are the Music Assistant user's own, so the web UI and the official apps follow them too.
+ * The home screen's settings page: the app's own sections first, then the Music Assistant rows,
+ * both with the same switch + drag handle.
+ *
+ * The two kinds are stored in different places, so a drag only moves an entry inside its own
+ * group: the app's sections are ordered on this phone (`SettingsRepository`), the MA rows on the
+ * Music Assistant user's account. Dragging one across the other would claim a freedom the home
+ * screen does not have — the app's sections always sit above the MA rows.
  *
  * A list of its own rather than a [SettingsScreenColumn], because dragging needs a lazy list
  * that scrolls when a row is pulled to its edge; there can be thirty rows.
@@ -61,10 +62,24 @@ internal fun HomeScreenSettingsScreen(
     LaunchedEffect(Unit) { viewModel.load() }
     val haptic = LocalHapticFeedback.current
     val listState = rememberLazyListState()
+
+    // One drag state for both groups; a key that starts with the prefix is an app section.
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
         val fromKey = from.key as? String
         val toKey = to.key as? String
-        if (fromKey != null && toKey != null) viewModel.moveLocally(fromKey, toKey)
+        if (fromKey != null && toKey != null) {
+            val fromApp = fromKey.startsWith(APP_KEY_PREFIX)
+            val toApp = toKey.startsWith(APP_KEY_PREFIX)
+            if (fromApp && toApp) {
+                viewModel.moveAppSectionTo(
+                    fromKey.removePrefix(APP_KEY_PREFIX),
+                    toKey.removePrefix(APP_KEY_PREFIX)
+                )
+            } else if (!fromApp && !toApp) {
+                viewModel.moveLocally(fromKey, toKey)
+            }
+            // Cross-group drags do nothing on purpose: see the comment above.
+        }
     }
 
     LazyColumn(
@@ -75,34 +90,40 @@ internal fun HomeScreenSettingsScreen(
         item(key = APP_HEADER_KEY) {
             SettingsSectionHeader(
                 "Built-in sections",
-                caption = "The sections the app builds itself. Use the arrows to move one, the switch " +
-                    "to hide it. Saved on this phone only."
+                caption = "The sections the app builds itself. Drag one by its handle to move it, " +
+                    "the switch hides it. Saved on this phone only."
             )
         }
-        state.appSections.forEachIndexed { index, section ->
-            item(key = "app:${section.key}") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SettingsSwitchRow(
-                        title = section.title,
-                        icon = null,
-                        supporting = "Built by the app",
-                        checked = section.visible,
-                        onCheckedChange = { viewModel.setAppSectionVisible(section.key, it) },
-                        modifier = Modifier.weight(1f)
+        itemsIndexed(state.appSections, key = { _, section -> APP_KEY_PREFIX + section.key }) { index, section ->
+            val above = state.appSections.getOrNull(index - 1)
+            val below = state.appSections.getOrNull(index + 1)
+            ReorderableItem(reorderState, key = APP_KEY_PREFIX + section.key) { isDragging ->
+                DraggableSwitchRow(
+                    isDragging = isDragging,
+                    title = section.title,
+                    supporting = "Built by the app",
+                    checked = section.visible,
+                    onCheckedChange = { viewModel.setAppSectionVisible(section.key, it) },
+                    handleModifier = Modifier.draggableHandle(
+                        onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
+                        // Local order is written on every move, so there is nothing to commit.
+                        onDragStopped = {}
+                    ),
+                    a11yActions = listOfNotNull(
+                        above?.let { other ->
+                            CustomAccessibilityAction("Move up") {
+                                viewModel.moveAppSectionTo(section.key, other.key)
+                                true
+                            }
+                        },
+                        below?.let { other ->
+                            CustomAccessibilityAction("Move down") {
+                                viewModel.moveAppSectionTo(section.key, other.key)
+                                true
+                            }
+                        }
                     )
-                    IconButton(
-                        onClick = { viewModel.moveAppSection(section.key, -1) },
-                        enabled = index > 0
-                    ) {
-                        Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Move up")
-                    }
-                    IconButton(
-                        onClick = { viewModel.moveAppSection(section.key, 1) },
-                        enabled = index < state.appSections.lastIndex
-                    ) {
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Move down")
-                    }
-                }
+                )
             }
         }
         item(key = HEADER_KEY) {
@@ -131,72 +152,99 @@ internal fun HomeScreenSettingsScreen(
             item(key = LOADING_KEY) { SettingsRow(title = "Loading rows…", icon = Icons.Default.Explore) }
         }
         itemsIndexed(state.rows, key = { _, choice -> choice.key }) { index, choice ->
-            val above = state.rows.getOrNull(index - 1)?.key
-            val below = state.rows.getOrNull(index + 1)?.key
+            val above = state.rows.getOrNull(index - 1)
+            val below = state.rows.getOrNull(index + 1)
             ReorderableItem(reorderState, key = choice.key) { isDragging ->
-                Surface(
-                    color = if (isDragging) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
-                    shadowElevation = if (isDragging) 8.dp else 0.dp
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.semantics {
-                            // The handle cannot be dragged with a screen reader, so moving one
-                            // place up or down is offered as an action on the row.
-                            customActions = listOfNotNull(
-                                above?.let {
-                                    CustomAccessibilityAction("Move up") {
-                                        viewModel.moveLocally(choice.key, it)
-                                        viewModel.commitOrder()
-                                        true
-                                    }
-                                },
-                                below?.let {
-                                    CustomAccessibilityAction("Move down") {
-                                        viewModel.moveLocally(choice.key, it)
-                                        viewModel.commitOrder()
-                                        true
-                                    }
-                                }
-                            )
+                DraggableSwitchRow(
+                    isDragging = isDragging,
+                    title = choice.row.name,
+                    supporting = choice.source,
+                    checked = choice.visible,
+                    enabled = choice.changeable,
+                    onCheckedChange = { viewModel.setVisible(choice, it) },
+                    handleModifier = Modifier.draggableHandle(
+                        onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
+                        onDragStopped = { viewModel.commitOrder() }
+                    ),
+                    a11yActions = listOfNotNull(
+                        above?.let { other ->
+                            CustomAccessibilityAction("Move up") {
+                                viewModel.moveLocally(choice.key, other.key)
+                                viewModel.commitOrder()
+                                true
+                            }
+                        },
+                        below?.let { other ->
+                            CustomAccessibilityAction("Move down") {
+                                viewModel.moveLocally(choice.key, other.key)
+                                viewModel.commitOrder()
+                                true
+                            }
                         }
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .padding(start = 8.dp)
-                                .size(40.dp)
-                                .draggableHandle(
-                                    onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
-                                    onDragStopped = { viewModel.commitOrder() }
-                                )
-                        ) {
-                            Icon(
-                                Icons.Default.DragHandle,
-                                contentDescription = null,
-                                tint = if (isDragging) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
-                        }
-                        SettingsSwitchRow(
-                            title = choice.row.name,
-                            icon = null,
-                            supporting = choice.source,
-                            checked = choice.visible,
-                            enabled = choice.changeable,
-                            onCheckedChange = { viewModel.setVisible(choice, it) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
+                    )
+                )
             }
         }
     }
 }
 
+/**
+ * A switch row with the drag handle every entry on this page shares.
+ *
+ * The handle cannot be dragged by a screen reader, so moving one place up or down is offered as
+ * an accessibility action on the row instead.
+ */
+@Suppress("LongParameterList")
+@Composable
+private fun DraggableSwitchRow(
+    isDragging: Boolean,
+    title: String,
+    supporting: String?,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    handleModifier: Modifier,
+    a11yActions: List<CustomAccessibilityAction>,
+    enabled: Boolean = true
+) {
+    Surface(
+        color = if (isDragging) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
+        shadowElevation = if (isDragging) 8.dp else 0.dp
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.semantics { customActions = a11yActions }
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .size(40.dp)
+                    .then(handleModifier)
+            ) {
+                Icon(
+                    Icons.Default.DragHandle,
+                    contentDescription = null,
+                    tint = if (isDragging) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
+            SettingsSwitchRow(
+                title = title,
+                icon = null,
+                supporting = supporting,
+                checked = checked,
+                enabled = enabled,
+                onCheckedChange = onCheckedChange,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+private const val APP_KEY_PREFIX = "app:"
 private const val APP_HEADER_KEY = "app-header"
 private const val HEADER_KEY = "header"
 private const val ERROR_KEY = "error"

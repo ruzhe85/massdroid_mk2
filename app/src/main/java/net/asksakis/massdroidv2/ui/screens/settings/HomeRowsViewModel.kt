@@ -157,12 +157,15 @@ class HomeRowsViewModel @Inject constructor(
         }
     }
 
-    /** Moves one of the app's own sections up (-1) or down (+1) and stores the new order. */
-    fun moveAppSection(key: String, delta: Int) {
+    /**
+     * Moves an app section to another one's place, the same drag the MA rows use.
+     * Local only, so it is stored straight away instead of on a separate commit.
+     */
+    fun moveAppSectionTo(fromKey: String, toKey: String) {
         val current = _state.value.appSections
-        val from = current.indexOfFirst { it.key == key }
-        val to = from + delta
-        if (from < 0 || to !in current.indices) return
+        val from = current.indexOfFirst { it.key == fromKey }
+        val to = current.indexOfFirst { it.key == toKey }
+        if (from < 0 || to < 0 || from == to) return
         val next = current.toMutableList().apply { add(to, removeAt(from)) }
         _state.update { it.copy(appSections = next) }
         viewModelScope.launch {

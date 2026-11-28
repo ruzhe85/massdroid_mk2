@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import net.asksakis.massdroidv2.domain.connection.normalizedAddress
+import net.asksakis.massdroidv2.domain.discover.HomeSectionKeys
 import net.asksakis.massdroidv2.domain.connection.sameServer
 import net.asksakis.massdroidv2.domain.model.LibraryDisplayMode
 import net.asksakis.massdroidv2.domain.model.LibraryTabKey
@@ -52,6 +53,8 @@ private val Context.deviceDataStore: DataStore<Preferences> by preferencesDataSt
     produceMigrations = { context -> listOf(MoveDeviceKeysMigration(context.dataStore)) },
 )
 
+private val KEY_HOME_SECTION_ORDER = stringPreferencesKey("mk2_home_section_order")
+private val KEY_HOME_SECTION_HIDDEN = stringSetPreferencesKey("mk2_home_section_hidden")
 private val KEY_AUTH_TOKEN = stringPreferencesKey("auth_token")
 private val KEY_TRUSTED_SERVER_ID = stringPreferencesKey("trusted_server_id")
 private val KEY_CLIENT_CERT_ALIAS = stringPreferencesKey("client_cert_alias")
@@ -323,6 +326,29 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setSmartListeningEnabled(enabled: Boolean) {
         context.dataStore.edit { it[KEY_SMART_LISTENING_ENABLED] = enabled }
+    }
+    override val homeSectionOrder: Flow<List<String>> = safeData.map { prefs ->
+        prefs[KEY_HOME_SECTION_ORDER]
+            ?.split(',')
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.takeIf { it.isNotEmpty() }
+            ?: HomeSectionKeys.DEFAULT_ORDER
+    }
+
+    override val hiddenHomeSections: Flow<Set<String>> = safeData.map { prefs ->
+        prefs[KEY_HOME_SECTION_HIDDEN] ?: emptySet()
+    }
+
+    override suspend fun setHomeSectionOrder(order: List<String>) {
+        context.dataStore.edit { it[KEY_HOME_SECTION_ORDER] = order.joinToString(",") }
+    }
+
+    override suspend fun setHomeSectionHidden(key: String, hidden: Boolean) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[KEY_HOME_SECTION_HIDDEN] ?: emptySet()
+            prefs[KEY_HOME_SECTION_HIDDEN] = if (hidden) current + key else current - key
+        }
     }
 
     override val searchGridMode: Flow<Boolean> = safeData.map { prefs ->

@@ -8,13 +8,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import net.asksakis.massdroidv2.domain.discover.AppSectionTitles
 import net.asksakis.massdroidv2.domain.discover.DiscoverFeedStore
+import net.asksakis.massdroidv2.domain.discover.HomeSectionKeys
 import net.asksakis.massdroidv2.domain.discover.HomeRowLayout
 import net.asksakis.massdroidv2.domain.model.RecommendationFolder
 import net.asksakis.massdroidv2.domain.repository.HomeRowSettingsRepository
 import net.asksakis.massdroidv2.domain.repository.MusicRepository
+import net.asksakis.massdroidv2.domain.repository.SettingsRepository
 import javax.inject.Inject
 
 /** One Music Assistant row in the home row setting, as the settings screen lists it. */
@@ -29,9 +33,18 @@ data class HomeRowChoice(
     val key: String get() = row.uri ?: "${row.provider}/${row.itemId}"
 }
 
+/** One of the sections the app builds itself (Genre Radio, Smart Playlists…), with its local choice. */
+data class AppSectionChoice(
+    val key: String,
+    val title: String,
+    val visible: Boolean
+)
+
 data class HomeRowsUiState(
     val loading: Boolean = true,
     val rows: List<HomeRowChoice> = emptyList(),
+    /** The app's own sections: ordered and hidden on this phone only. */
+    val appSections: List<AppSectionChoice> = emptyList(),
     val error: String? = null,
     /** False when trying again cannot help, such as on a server without the setting. */
     val retryable: Boolean = true
@@ -46,6 +59,7 @@ data class HomeRowsUiState(
 class HomeRowsViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
     private val homeRowSettings: HomeRowSettingsRepository,
+    private val settingsRepository: SettingsRepository,
     private val discoverFeedStore: DiscoverFeedStore
 ) : ViewModel() {
 
@@ -54,6 +68,7 @@ class HomeRowsViewModel @Inject constructor(
 
     private var serverRows: List<RecommendationFolder> = emptyList()
     private var layout = HomeRowLayout()
+    private var appSections: List<AppSectionChoice> = emptyList()
 
     /** Reads the rows and the setting again; the page calls it each time it opens. */
     fun load() {
@@ -61,10 +76,12 @@ class HomeRowsViewModel @Inject constructor(
             _state.update { it.copy(loading = true, error = null) }
             try {
                 serverRows = musicRepository.getRecommendationRows().filterNot { it.itemId in APP_DRAWN_ROWS }
+                appSections = loadAppSections()
                 val layout = homeRowSettings.load()
                 if (layout == null) {
                     _state.value = HomeRowsUiState(
                         loading = false,
+                        appSections = appSections,
                         error = "This Music Assistant server has no home row setting. Music Assistant 2.10 or later has one.",
                         retryable = false
                     )
@@ -128,13 +145,49 @@ class HomeRowsViewModel @Inject constructor(
         }
     }
 
+    /** Hides or shows one of the app's own sections; the choice lives on this phone only. */
+    fun setAppSectionVisible(key: String, visible: Boolean) {
+        _state.update { s ->
+            s.copy(appSections = s.appSections.map { if (it.key == key) it.copy(visible = visible) else it })
+        }
+        viewModelScope.launch {
+            runCatching { settingsRepository.setHomeSectionHidden(key, !visible) }
+                .onSuccess { discoverFeedStore.invalidate() }
+                .onFailure { Log.w(TAG, "Could not save the section visibility: ${it.message}") }
+        }
+    }
+
+    /** Moves one of the app's own sections up (-1) or down (+1) and stores the new order. */
+    fun moveAppSection(key: String, delta: Int) {
+        val current = _state.value.appSections
+        val from = current.indexOfFirst { it.key == key }
+        val to = from + delta
+        if (from < 0 || to !in current.indices) return
+        val next = current.toMutableList().apply { add(to, removeAt(from)) }
+        _state.update { it.copy(appSections = next) }
+        viewModelScope.launch {
+            runCatching { settingsRepository.setHomeSectionOrder(next.map { section -> section.key }) }
+                .onSuccess { discoverFeedStore.invalidate() }
+                .onFailure { Log.w(TAG, "Could not save the section order: ${it.message}") }
+        }
+    }
+
+    private suspend fun loadAppSections(): List<AppSectionChoice> {
+        val titles = APP_SECTION_TITLES
+        val order = settingsRepository.homeSectionOrder.first().filter { it in titles }
+        val hidden = settingsRepository.hiddenHomeSections.first()
+        val normalized = order + titles.keys.filterNot { it in order }
+        return normalized.map { key -> AppSectionChoice(key, titles.getValue(key), key !in hidden) }
+    }
+
     private fun show(layout: HomeRowLayout) {
         this.layout = layout
         _state.value = HomeRowsUiState(
             loading = false,
             rows = layout.orderedRows(serverRows).map { row ->
                 HomeRowChoice(row, sourceOf(row), layout.isVisible(row), changeable = row.uri != null)
-            }
+            },
+            appSections = appSections
         )
     }
 
@@ -150,5 +203,15 @@ class HomeRowsViewModel @Inject constructor(
         const val LIBRARY_ROWS_PROVIDER = "recommendations"
         /** Drawn by the app as its own live sections, so a switch for them would change nothing. */
         val APP_DRAWN_ROWS = setOf("recent_favorite_tracks", "recent_favorite_albums")
+
+        /** 本机保存的顺序键 → 抬头文案（抬头会被 Text 包装翻成中文）。 */
+        val APP_SECTION_TITLES: Map<String, String> = linkedMapOf(
+            HomeSectionKeys.GENRE_RADIO to AppSectionTitles.GENRE_RADIO,
+            HomeSectionKeys.SMART_PLAYLISTS to AppSectionTitles.SMART_PLAYLISTS,
+            HomeSectionKeys.ALBUMS_YOU_MIGHT_LIKE to AppSectionTitles.ALBUMS_YOU_MIGHT_LIKE,
+            HomeSectionKeys.ARTISTS_YOU_MIGHT_LIKE to AppSectionTitles.ARTISTS_YOU_MIGHT_LIKE,
+            HomeSectionKeys.RECENT_FAVORITE_ALBUMS to AppSectionTitles.RECENT_FAVORITE_ALBUMS,
+            HomeSectionKeys.RECENT_FAVORITE_TRACKS to AppSectionTitles.RECENT_FAVORITE_TRACKS
+        )
     }
 }

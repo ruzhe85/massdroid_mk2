@@ -1,6 +1,7 @@
 package net.asksakis.massdroidv2.domain.recommendation
 
 import androidx.annotation.VisibleForTesting
+import net.asksakis.massdroidv2.domain.discover.AppSectionTitles
 import net.asksakis.massdroidv2.domain.model.Album
 import net.asksakis.massdroidv2.domain.model.Artist
 import net.asksakis.massdroidv2.domain.model.GenreItem
@@ -69,35 +70,35 @@ class DiscoverSectionBuilder @Inject constructor() {
             genreItems
         }.take(10)
         if (sortedGenres.size >= MIN_SECTION_ITEMS) {
-            sections.add(DiscoverSection.GenreRadioSection("Genre Radio", sortedGenres))
+            sections.add(DiscoverSection.GenreRadioSection(AppSectionTitles.GENRE_RADIO, sortedGenres))
         }
 
         // 2. Smart Playlists. Shown from one upwards, unlike the sections below it: a
         // playlist the listener built themselves is worth a row on its own, while a
         // suggestion list of one says nothing.
         if (smartPlaylists.isNotEmpty()) {
-            sections.add(DiscoverSection.PlaylistSection("Smart Playlists", smartPlaylists))
+            sections.add(DiscoverSection.PlaylistSection(AppSectionTitles.SMART_PLAYLISTS, smartPlaylists))
         }
 
         // 3. Albums You Might Like (BLL+MMR)
         if (suggestedAlbums.size >= MIN_SECTION_ITEMS) {
-            sections.add(DiscoverSection.AlbumSection("Albums You Might Like", suggestedAlbums))
+            sections.add(DiscoverSection.AlbumSection(AppSectionTitles.ALBUMS_YOU_MIGHT_LIKE, suggestedAlbums))
         }
 
         // 4. Artists You Might Like (BLL+MMR)
         if (suggestedArtists.size >= MIN_SECTION_ITEMS) {
-            sections.add(DiscoverSection.ArtistSection("Artists You Might Like", suggestedArtists))
+            sections.add(DiscoverSection.ArtistSection(AppSectionTitles.ARTISTS_YOU_MIGHT_LIKE, suggestedArtists))
         }
 
         // 5. Recent Favorite Albums (from server)
         libraryFolders["recent_favorite_albums"]?.let { folder ->
-            folderToSection(folder, titleOverride = "Recent Favorite Albums")?.let { sections.add(it) }
+            folderToSection(folder, titleOverride = AppSectionTitles.RECENT_FAVORITE_ALBUMS)?.let { sections.add(it) }
         }
 
         // 6. Recent Favorite Tracks
         libraryFolders["recent_favorite_tracks"]?.let { folder ->
             if (folder.items.tracks.size >= MIN_SECTION_ITEMS) {
-                sections.add(DiscoverSection.TrackSection("Recent Favorite Tracks", folder.items.tracks))
+                sections.add(DiscoverSection.TrackSection(AppSectionTitles.RECENT_FAVORITE_TRACKS, folder.items.tracks))
             }
         }
 

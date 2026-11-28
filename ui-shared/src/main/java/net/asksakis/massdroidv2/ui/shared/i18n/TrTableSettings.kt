@@ -259,5 +259,17 @@ internal val zhSettings: Map<String, String> = mapOf(
     "Show less" to "收起",
     "Select only" to "仅选择",
     "Changes apply immediately" to "更改立即生效",
-    "Saved with the check mark" to "已通过勾选保存"
+    "Saved with the check mark" to "已通过勾选保存",
+
+    // 首页行设置页（内置分区是本 fork 新加的一组，抬头与说明都在这里）
+    "PLAYERS" to "播放器",
+    "GROUPS" to "分组",
+    "Built-in sections" to "应用内置分区",
+    "Built by the app" to "由应用生成",
+    "The sections the app builds itself. Use the arrows to move one, the switch to hide it. Saved on this phone only." to
+        "应用自己生成的分区。用箭头调整顺序，用开关隐藏。设置只保存在本机。",
+    "Shown under your own sections, in this order. Drag a row by its handle to move it. The choice is saved to your Music Assistant account, so its web app follows it too." to
+        "显示在内置分区下方，按此顺序排列。拖动把手可调整顺序。这个选择会保存到你的 Music Assistant 账号，官方 Web 端也会跟随。",
+    "This Music Assistant server has no home row setting. Music Assistant 2.10 or later has one." to
+        "此 Music Assistant 服务器没有「首页行」设置，Music Assistant 2.10 及以上版本才有。"
 )

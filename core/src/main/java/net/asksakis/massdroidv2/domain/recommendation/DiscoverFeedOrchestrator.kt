@@ -5,6 +5,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import net.asksakis.massdroidv2.data.genre.GenreRepository
 import net.asksakis.massdroidv2.data.genre.LibraryGenreEnricher
+import net.asksakis.massdroidv2.domain.discover.applyHomeSectionLayout
 import net.asksakis.massdroidv2.domain.model.Artist
 import net.asksakis.massdroidv2.domain.model.GenreItem
 import net.asksakis.massdroidv2.domain.model.RecommendationFolder
@@ -122,7 +123,7 @@ class DiscoverFeedOrchestrator @Inject constructor(
 
         val homeRows = loadHomeRows(content.serverRows)
 
-        val sections = sectionBuilder.buildSections(
+        val built = sectionBuilder.buildSections(
             serverFolders = content.enrichedFolders,
             suggestedArtists = discovery.artists,
             suggestedAlbums = discovery.albums,
@@ -130,6 +131,12 @@ class DiscoverFeedOrchestrator @Inject constructor(
             bllGenreScores = bllGenreScores,
             smartPlaylists = content.smartPlaylists,
             homeRows = homeRows,
+        )
+        // app 自己画的那几行按本机设置重排/隐藏；MA 的 home rows 原位不动（它们的顺序在服务端）。
+        val sections = applyHomeSectionLayout(
+            built,
+            settingsRepository.homeSectionOrder.first(),
+            settingsRepository.hiddenHomeSections.first(),
         )
         Log.d(TAG, "Built ${sections.size} sections (${merged.size} artists, ${homeRows.size} home rows)")
 

@@ -11,10 +11,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -69,6 +72,39 @@ internal fun HomeScreenSettingsScreen(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = SETTINGS_SCREEN_BOTTOM_PADDING)
     ) {
+        item(key = APP_HEADER_KEY) {
+            SettingsSectionHeader(
+                "Built-in sections",
+                caption = "The sections the app builds itself. Use the arrows to move one, the switch " +
+                    "to hide it. Saved on this phone only."
+            )
+        }
+        state.appSections.forEachIndexed { index, section ->
+            item(key = "app:${section.key}") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SettingsSwitchRow(
+                        title = section.title,
+                        icon = null,
+                        supporting = "Built by the app",
+                        checked = section.visible,
+                        onCheckedChange = { viewModel.setAppSectionVisible(section.key, it) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(
+                        onClick = { viewModel.moveAppSection(section.key, -1) },
+                        enabled = index > 0
+                    ) {
+                        Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Move up")
+                    }
+                    IconButton(
+                        onClick = { viewModel.moveAppSection(section.key, 1) },
+                        enabled = index < state.appSections.lastIndex
+                    ) {
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Move down")
+                    }
+                }
+            }
+        }
         item(key = HEADER_KEY) {
             SettingsSectionHeader(
                 "Music Assistant rows",
@@ -161,6 +197,7 @@ internal fun HomeScreenSettingsScreen(
     }
 }
 
+private const val APP_HEADER_KEY = "app-header"
 private const val HEADER_KEY = "header"
 private const val ERROR_KEY = "error"
 private const val LOADING_KEY = "loading"

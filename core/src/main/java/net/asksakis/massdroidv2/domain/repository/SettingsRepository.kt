@@ -353,6 +353,20 @@ interface SettingsRepository : TrustedServerStore {
      */
     suspend fun resetLegacySyncDelayOnce(): Int?
 
+    /**
+     * 首页里 app 自己画的分区的顺序（键见 `HomeSectionKeys`）。
+     *
+     * MA 的 home rows 顺序存在服务端，这几个分区是 app 现场算的，服务端不知道它们，所以只能存在
+     * 本机。缺失的键回落到 `HomeSectionKeys.DEFAULT_ORDER`。
+     */
+    val homeSectionOrder: Flow<List<String>>
+
+    /** 本机隐藏的首页内置分区。 */
+    val hiddenHomeSections: Flow<Set<String>>
+
+    suspend fun setHomeSectionOrder(order: List<String>)
+    suspend fun setHomeSectionHidden(key: String, hidden: Boolean)
+
     companion object {
         /** Bound of [outputFineTuneMs] either side of 0. */
         const val OUTPUT_FINE_TUNE_MAX_MS = 100

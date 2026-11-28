@@ -890,7 +890,7 @@ private fun DevBuildBadge() {
  * its own. Somebody on their first run is not catching up on what changed, and the record
  * of what they have seen is written for them anyway so the next release finds it.
  *
- * Every version that brings a new version code shows its notes once, because the notes
+ * Every version that brings a new base version name shows its notes once, because the notes
  * are the release notes themselves rather than a list kept by hand. The notes are only
  * read once it is settled that they will be shown.
  */
@@ -903,10 +903,13 @@ private fun WhatsNewPrompt(
         mutableStateOf<net.asksakis.massdroidv2.domain.whatsnew.WhatsNewRelease?>(null)
     }
     LaunchedEffect(Unit) {
-        val seen = settingsRepository.lastSeenWhatsNewVersion.first()
-        if (seen < net.asksakis.massdroidv2.BuildConfig.VERSION_CODE) {
+        // 只按基础版本名比较：本 fork 的 versionCode 等于 CI 的 run_number，每次装新包都会变，
+        // 按它判断就成了「每装一次 CI 包弹一次公告」。公告属于一次发版，构建号（1.0.0(37) 里的括号）不参与。
+        val baseVersion = net.asksakis.massdroidv2.BuildConfig.VERSION_NAME.substringBefore('(')
+        val seen = settingsRepository.lastSeenWhatsNewVersionName.first()
+        if (seen != baseVersion) {
             val usedBefore = settingsRepository.serverUrl.first().isNotBlank()
-            settingsRepository.setLastSeenWhatsNewVersion(net.asksakis.massdroidv2.BuildConfig.VERSION_CODE)
+            settingsRepository.setLastSeenWhatsNewVersionName(baseVersion)
             if (usedBefore) release = whatsNewRepository.load()
         }
     }

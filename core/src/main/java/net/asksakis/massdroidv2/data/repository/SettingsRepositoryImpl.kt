@@ -152,6 +152,7 @@ class SettingsRepositoryImpl @Inject constructor(
         private val KEY_MB_REPAIR_FAILURES = intPreferencesKey("mb_repair_failures")
         private val KEY_MB_REPAIR_FAILED_ROW = stringPreferencesKey("mb_repair_failed_row")
         private val KEY_LAST_SEEN_WHATS_NEW = intPreferencesKey("last_seen_whats_new")
+private val KEY_LAST_SEEN_WHATS_NEW_NAME = stringPreferencesKey("seen_whats_new_version_name")
         private val KEY_SMART_MIX_VARIETY = floatPreferencesKey("smart_mix_variety")
         private val KEY_SMART_MIX_DISCOVERY = floatPreferencesKey("smart_mix_discovery")
         private val KEY_SMART_MIX_LENGTH = floatPreferencesKey("smart_mix_length")
@@ -437,6 +438,14 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setLastSeenWhatsNewVersion(versionCode: Int) {
         context.dataStore.edit { it[KEY_LAST_SEEN_WHATS_NEW] = versionCode }
+    }
+
+    override val lastSeenWhatsNewVersionName: Flow<String> = safeData.map { prefs ->
+        prefs[KEY_LAST_SEEN_WHATS_NEW_NAME] ?: ""
+    }
+
+    override suspend fun setLastSeenWhatsNewVersionName(versionName: String) {
+        context.dataStore.edit { it[KEY_LAST_SEEN_WHATS_NEW_NAME] = versionName }
     }
 
     override val smartMixVariety: Flow<Float> = safeData.map { prefs ->

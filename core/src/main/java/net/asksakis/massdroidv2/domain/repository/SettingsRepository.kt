@@ -54,6 +54,17 @@ interface SettingsRepository : TrustedServerStore {
      */
     val lastSeenWhatsNewVersion: Flow<Int>
     suspend fun setLastSeenWhatsNewVersion(versionCode: Int)
+
+    /**
+     * 上一次看过更新公告的**基础版本名**（如 `1.0.0`），空串表示没看过。
+     *
+     * 手机端用它而不是 [lastSeenWhatsNewVersion]：本 fork 每次构建都会让 versionCode 变
+     * （versionCode = run_number），按 versionCode 判断等于每次装 CI 包都弹一次公告。
+     * 公告属于「一次发版」，所以只按基础版本名比较，`1.0.0(37)` 里的构建号不参与。
+     */
+    val lastSeenWhatsNewVersionName: Flow<String>
+    suspend fun setLastSeenWhatsNewVersionName(versionName: String)
+
     /** Search results layout: true = grid (the default), false = list. Persisted. */
     val searchGridMode: Flow<Boolean>
     suspend fun setSearchGridMode(grid: Boolean)

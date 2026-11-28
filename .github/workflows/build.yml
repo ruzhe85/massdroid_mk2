@@ -128,8 +128,8 @@ jobs:
           echo "mode=$MODE"
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"
 
-      # github flavor：手机 + Android TV。不打包 automotive / play / fdroid：
-      # 那些要 Play 签名与 AAB，自用分发不需要。
+      # github flavor，只出手机包。不打包 TV（:atv 已从 settings.gradle.kts 摘除，
+      # 源码保留跟随上游）、automotive / play / fdroid（那些要 Play 签名与 AAB）。
       #
       # 版本号独立于上游：versionCode 用 run_number（全局单调，保证能覆盖安装），
       # 版本名是 {基础版本}({构建号})，如 1.0.0(37)。构建号存在 gradle.properties，
@@ -167,23 +167,20 @@ jobs:
             VN="$BASE(${{ steps.ver.outputs.build }})"
           fi
           echo "versionName=$VN versionCode=$VC"
-          ./gradlew :app:assembleGithubRelease :atv:assembleGithubRelease \
+          ./gradlew :app:assembleGithubRelease \
             -Pmk2VersionCode="$VC" -Pmk2VersionName="$VN" --no-daemon --stacktrace
 
-      - name: Rename APKs
+      - name: Rename APK
         run: |
           MODE="${{ steps.mode.outputs.mode }}"
           VERSION_NAME=$(grep -oP '^mk2VersionName=\K\S+' "$GITHUB_WORKSPACE/gradle.properties")
           if [ "$MODE" = "formal" ]; then
             PHONE="massmk2-${VERSION_NAME}.apk"
-            TV="massmk2-tv-${VERSION_NAME}.apk"
           else
             PHONE="massmk2-ci.apk"
-            TV="massmk2-tv-ci.apk"
           fi
           cp "$(find app/build/outputs/apk/github/release -name '*.apk' | head -1)" "$GITHUB_WORKSPACE/$PHONE"
-          cp "$(find atv/build/outputs/apk/github/release -name '*.apk' | head -1)" "$GITHUB_WORKSPACE/$TV"
-          ls -lh "$GITHUB_WORKSPACE/$PHONE" "$GITHUB_WORKSPACE/$TV"
+          ls -lh "$GITHUB_WORKSPACE/$PHONE"
 
       # 测试通道：固定 tag "CI"，prerelease（永远是黄标，不会顶掉上游的 Latest）。
       # 每次构建就地覆盖同一份 release，不产生「一次构建一个 tag」的碎片。
@@ -218,8 +215,9 @@ jobs:
           }
 
           if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            # 不再出 TV 包，把上一次留下的 TV 资源清掉，免得下载页出现两个版本对不上的文件。
+            gh release delete-asset "$TAG" "massmk2-tv-ci.apk" --repo "${{ github.repository }}" --yes 2>/dev/null || true
             upload_with_retry "$GITHUB_WORKSPACE/massmk2-ci.apk"
-            upload_with_retry "$GITHUB_WORKSPACE/massmk2-tv-ci.apk"
             gh release edit "$TAG" --repo "${{ github.repository }}" --title "Massorca CI" --notes "$NOTES"
           else
             # --target 用本次构建的提交，不用分支名：分支名会让 tag 停在被创建那一刻的 HEAD。
@@ -227,7 +225,6 @@ jobs:
               --target "$SHA" \
               --title "Massorca CI" --notes "$NOTES" --prerelease
             upload_with_retry "$GITHUB_WORKSPACE/massmk2-ci.apk"
-            upload_with_retry "$GITHUB_WORKSPACE/massmk2-tv-ci.apk"
           fi
 
           # tag 跟着最新一次构建走，否则它永远停在第一次创建的位置，
@@ -265,8 +262,7 @@ jobs:
             --target "${{ github.ref_name }}" \
             --title "Massorca ${VERSION_NAME}" \
             --notes-file "$NOTES_FILE" \
-            "$GITHUB_WORKSPACE/massmk2-${VERSION_NAME}.apk" \
-            "$GITHUB_WORKSPACE/massmk2-tv-${VERSION_NAME}.apk"
+            "$GITHUB_WORKSPACE/massmk2-${VERSION_NAME}.apk"
           echo "Published release $TAG"
 
       # 构建号写回仓库：构建成功才推进，失败不消耗编号。

@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.*
 import net.asksakis.massdroidv2.ui.shared.i18n.Text
+import net.asksakis.massdroidv2.ui.shared.i18n.LocalizedSnackbarHost
 import net.asksakis.massdroidv2.ui.components.MdPullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -563,7 +564,7 @@ fun LibraryScreen(
                     CircularProgressIndicator()
                 }
             }
-            SnackbarHost(
+            LocalizedSnackbarHost(
                 snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

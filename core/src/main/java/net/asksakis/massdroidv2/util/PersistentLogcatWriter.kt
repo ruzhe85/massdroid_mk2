@@ -195,10 +195,10 @@ object PersistentLogcatWriter {
             Intent(Intent.ACTION_SEND).apply {
                 type = "application/zip"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "MassDroid logs $stamp")
+                putExtra(Intent.EXTRA_SUBJECT, "Massorca logs $stamp")
                 // ClipData makes the read grant stick on targets that read the
                 // attachment from the clip (e.g. Gmail) rather than EXTRA_STREAM.
-                clipData = ClipData.newRawUri("MassDroid logs", uri)
+                clipData = ClipData.newRawUri("Massorca logs", uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
         } catch (e: Exception) {
@@ -217,7 +217,7 @@ object PersistentLogcatWriter {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
         }.getOrNull() ?: "unknown"
         return buildString {
-            appendLine("MassDroid log bundle")
+            appendLine("Massorca log bundle")
             appendLine("captured: $stamp")
             appendLine("app: $appVersion (${context.packageName})")
             appendLine("device: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")

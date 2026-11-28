@@ -50,7 +50,7 @@ class SendspinCoordinator(
     // it (the phone/TV drive mixes from DiscoverViewModel); null where unused (TV).
     private val mixLauncher: MixLauncher? = null,
     // Sendspin player name for this device; defaults to "MassDroid" (phone).
-    private val clientName: String = "MassDroid",
+    private val clientName: String = "Massorca",
     // Android Automotive OS build: the device IS the car speaker, so Sendspin is
     // the one and only player. Output is the built-in car audio HAL, NOT BT A2DP,
     // so the BT-gated auto-select / routing used on the phone never fires in the

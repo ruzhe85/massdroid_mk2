@@ -1,5 +1,7 @@
 package net.asksakis.massdroidv2.ui.components
 
+import net.asksakis.massdroidv2.ui.shared.i18n.tr
+
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -18,7 +20,7 @@ fun rememberConnectionGuard(): ((() -> Unit) -> Unit) {
             if (isConnected) {
                 action()
             } else {
-                Toast.makeText(context, "Not connected to Music Assistant", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Not connected to Music Assistant".tr(), Toast.LENGTH_SHORT).show()
             }
         }
     }

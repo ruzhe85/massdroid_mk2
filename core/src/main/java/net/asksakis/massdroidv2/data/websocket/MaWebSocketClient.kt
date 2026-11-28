@@ -1161,7 +1161,7 @@ class MaWebSocketClient(
         val loginResult = sendOn(socket, gen, MaCommands.Auth.LOGIN, buildJsonObject {
             put("username", username)
             put("password", password)
-            put("device_name", "MassDroid")
+            put("device_name", "Massorca")
         })
         val loginObj = loginResult?.jsonObject
         val success = loginObj?.get("success")?.jsonPrimitive?.booleanOrNull ?: false
@@ -1188,7 +1188,7 @@ class MaWebSocketClient(
     private suspend fun authorizeOn(socket: WebSocket, token: String, gen: Int) {
         sendOn(socket, gen, MaCommands.Auth.AUTH, buildJsonObject {
             put("token", token)
-            put("device_name", "MassDroid")
+            put("device_name", "Massorca")
         })
     }
 

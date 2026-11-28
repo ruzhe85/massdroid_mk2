@@ -49,10 +49,10 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import net.asksakis.massdroidv2.ui.shared.i18n.Text
+import net.asksakis.massdroidv2.ui.shared.i18n.LocalizedSnackbarHost
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -272,7 +272,7 @@ fun QueueSheet(
             HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
 
             // Snackbar host
-            SnackbarHost(snackbarHostState)
+            LocalizedSnackbarHost(snackbarHostState)
 
             // Queue list
             if (isLoading) {

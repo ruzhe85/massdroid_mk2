@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import net.asksakis.massdroidv2.ui.shared.i18n.Text
+import net.asksakis.massdroidv2.ui.shared.i18n.LocalizedSnackbarHost
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -161,7 +162,7 @@ fun PlayersScreen(
         },
         // The mini player floats over the bottom edge, so the snackbar sits above it.
         snackbarHost = {
-            SnackbarHost(snackbarHostState, modifier = Modifier.padding(bottom = LocalMiniPlayerPadding.current))
+            LocalizedSnackbarHost(snackbarHostState, modifier = Modifier.padding(bottom = LocalMiniPlayerPadding.current))
         }
     ) { paddingValues ->
         Column(

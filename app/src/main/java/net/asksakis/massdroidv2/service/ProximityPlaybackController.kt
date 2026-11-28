@@ -1,5 +1,7 @@
 package net.asksakis.massdroidv2.service
 
+import net.asksakis.massdroidv2.ui.shared.i18n.tr
+
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
@@ -221,7 +223,7 @@ class ProximityPlaybackController(
             Log.d(TAG, "Proximity: playing '${playback.playlistName}' on ${room.playerName} (shuffle=${playback.shuffle})")
         } else {
             Log.d(TAG, "Proximity play: no queue or playlist on ${room.playerName}")
-            android.widget.Toast.makeText(service, "No queue on ${room.playerName}", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(service, "No queue on ${room.playerName}".tr(), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 

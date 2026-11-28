@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import net.asksakis.massdroidv2.ui.shared.i18n.Text
+import net.asksakis.massdroidv2.ui.shared.i18n.LocalizedSnackbarHost
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -167,7 +168,7 @@ fun PlaylistDetailScreen(
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { LocalizedSnackbarHost(snackbarHostState) }
     ) { paddingValues ->
         val refreshState = rememberPullToRefreshState()
         MdPullToRefreshBox(

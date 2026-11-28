@@ -57,10 +57,10 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.foundation.layout.Arrangement
 import net.asksakis.massdroidv2.ui.shared.i18n.Text
+import net.asksakis.massdroidv2.ui.shared.i18n.LocalizedSnackbarHost
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
@@ -659,7 +659,7 @@ private fun PortraitLayout(
 ) {
     val density = LocalDensity.current
     Scaffold(
-        snackbarHost = { AppSnackbarHost(snackbarHostState) },
+        snackbarHost = { AppLocalizedSnackbarHost(snackbarHostState) },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             Column(
@@ -706,7 +706,7 @@ private fun LandscapeLayout(
 ) {
     val density = LocalDensity.current
     Scaffold(
-        snackbarHost = { AppSnackbarHost(snackbarHostState) },
+        snackbarHost = { AppLocalizedSnackbarHost(snackbarHostState) },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             Column(modifier = Modifier
@@ -754,8 +754,8 @@ private fun LandscapeLayout(
  * the bar alone was hidden behind it.
  */
 @Composable
-private fun AppSnackbarHost(state: SnackbarHostState) {
-    SnackbarHost(state, modifier = Modifier.padding(bottom = LocalMiniPlayerPadding.current))
+private fun AppLocalizedSnackbarHost(state: SnackbarHostState) {
+    LocalizedSnackbarHost(state, modifier = Modifier.padding(bottom = LocalMiniPlayerPadding.current))
 }
 
 @Composable

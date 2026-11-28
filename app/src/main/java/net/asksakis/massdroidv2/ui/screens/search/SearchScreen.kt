@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material3.*
 import net.asksakis.massdroidv2.ui.shared.i18n.Text
+import net.asksakis.massdroidv2.ui.shared.i18n.LocalizedSnackbarHost
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -460,7 +461,7 @@ fun SearchScreen(
                     onLongPress = { actionSheetUri = it.uri }
                 )
             }
-            SnackbarHost(
+            LocalizedSnackbarHost(
                 snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

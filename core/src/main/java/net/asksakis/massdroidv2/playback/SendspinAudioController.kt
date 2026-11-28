@@ -83,7 +83,7 @@ class SendspinAudioController(
     // Name this device registers under as a Sendspin player. Defaults to
     // "MassDroid" (phone); other front-ends (e.g. Android TV) override it so the
     // players are distinguishable in Music Assistant.
-    private val clientName: String = "MassDroid",
+    private val clientName: String = "Massorca",
     private val onMetadataChanged: (SendspinMetadata) -> Unit,
     private val onStateChanged: (ready: Boolean, streaming: Boolean, playing: Boolean) -> Unit
 ) {
@@ -1079,7 +1079,7 @@ class SendspinAudioController(
                         notifyStateChanged()
                         return@collect
                     }
-                    val title = media?.title?.takeIf { it.isNotBlank() } ?: currentTitle.ifBlank { "MassDroid Speaker" }
+                    val title = media?.title?.takeIf { it.isNotBlank() } ?: currentTitle.ifBlank { "Massorca Speaker" }
                     val artist = media?.artist?.takeIf { it.isNotBlank() } ?: currentArtist
                     val album = media?.album?.takeIf { it.isNotBlank() } ?: currentAlbum
                     val durationMs = ((media?.duration ?: 0.0) * 1000).toLong()

@@ -34,9 +34,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
-        with:
-          # 构建号写回时要 rebase，浅克隆做不了。
-          fetch-depth: 0
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
@@ -138,29 +135,38 @@ jobs:
       # 源码保留跟随上游）、automotive / play / fdroid（那些要 Play 签名与 AAB）。
       #
       # 版本号独立于上游：versionCode 用 run_number（全局单调，保证能覆盖安装），
-      # 版本名是 {基础版本}({构建号})，如 1.0.0(37)。构建号存在 gradle.properties，
-      # 与基础版本对不上（说明刚升级过版本号）时从 1 重新开始。
+      # 版本名是 {基础版本}({构建号})，如 1.0.0(37)。
+      #
+      # 构建号**不再往分支里写**：上一次的号从固定 tag CI 的 release 说明里读
+      # （"Massorca 1.0.0 build 12 · sha · time"），基础版本变了就从 1 重来。
+      # 这样 CI 对仓库零写入，本地永远不会因为 CI 提交而分叉，push 一次就能成功。
       - name: Next build number
         id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          BRANCH="${{ github.ref_name }}"
-          # 前一个运行可能刚把构建号推上去，而本次 checkout 还是旧提交，
-          # 所以以远端为准读计数，否则会重复发出同一个版本名。
-          git fetch --quiet origin "$BRANCH" || true
-          SRC="origin/$BRANCH:gradle.properties"
-          if ! git cat-file -e "$SRC" 2>/dev/null; then SRC="gradle.properties"; fi
-          BASE=$(git show "$SRC" | grep -oP '^mk2VersionName=\K\S+')
-          FOR=$(git show "$SRC" | grep -oP '^mk2BuildNumberFor=\K\S+' || echo "")
-          LAST=$(git show "$SRC" | grep -oP '^mk2BuildNumber=\K\d+' || echo 0)
-          if [ "$FOR" != "$BASE" ]; then
-            echo "version changed ($FOR -> $BASE), restarting the build number"
+          BASE=$(grep -oP '^mk2VersionName=\K\S+' gradle.properties)
+          PREV_BASE=""
+          LAST=0
+          if BODY=$(gh api "repos/${{ github.repository }}/releases/tags/CI" --jq '.body' 2>/dev/null); then
+            if echo "$BODY" | grep -qE '^Massorca [^ ]+ build [0-9]+'; then
+              PREV_BASE=$(echo "$BODY" | sed -nE 's/^Massorca ([^ ]+) build ([0-9]+).*/\1/p' | head -1)
+              LAST=$(echo "$BODY" | sed -nE 's/^Massorca ([^ ]+) build ([0-9]+).*/\2/p' | head -1)
+            elif echo "$BODY" | grep -qE '^Massorca build [0-9]+'; then
+              # 旧格式（说明里还没有基础版本）：当作同一版本继续编号，别把号打回 1。
+              PREV_BASE="$BASE"
+              LAST=$(echo "$BODY" | sed -nE 's/^Massorca build ([0-9]+).*/\1/p' | head -1)
+            fi
+          fi
+          if [ "$PREV_BASE" != "$BASE" ]; then
+            echo "version changed ($PREV_BASE -> $BASE), restarting the build number"
             LAST=0
           fi
           N=$((LAST + 1))
           echo "base=$BASE" >> "$GITHUB_OUTPUT"
           echo "build=$N" >> "$GITHUB_OUTPUT"
-          echo "base $BASE, build $N"
+          echo "base $BASE, build $N (previous $PREV_BASE/$LAST)"
 
       - name: Build release APKs
         run: |
@@ -197,11 +203,14 @@ jobs:
         run: |
           set -euo pipefail
           TAG="CI"
-          RUN_NO="${{ github.run_number }}"
+          BASE="${{ steps.ver.outputs.base }}"
+          BUILD_NO="${{ steps.ver.outputs.build }}"
           SHA="${{ github.sha }}"
+          # 这段说明同时也是下一次构建读构建号的来源，格式别乱改：
+          #   Massorca <基础版本> build <构建号> · <sha> · <时间>
           # 不要写 "#编号"：GitHub 会把裸 #3 当 issue/PR 引用去解析，
           # 这个 fork 里没有 #3，它就去上游找，结果卡片显示成 "… build sfortis#3"。
-          NOTES="Massorca build ${RUN_NO} · ${SHA:0:7} · $(date -u +%Y%m%dT%H:%MZ)"
+          NOTES="Massorca ${BASE} build ${BUILD_NO} · ${SHA:0:7} · $(date -u +%Y%m%dT%H%MZ)"
 
           # release 资源上传是单连接、无断点续传，后端偶发 500 会把一次好构建变红，
           # 所以带退避重试。
@@ -271,36 +280,3 @@ jobs:
             "$GITHUB_WORKSPACE/massmk2-${VERSION_NAME}.apk"
           echo "Published release $TAG"
 
-      # 构建号写回仓库：构建成功才推进，失败不消耗编号。
-      # 以远端为基准重建提交（不是 rebase 自己那条补丁）——两次运行都会改同一行，
-      # rebase 必然冲突，之前就因为这一点静默地什么都没写回去。
-      - name: Persist build number
-        run: |
-          set -euo pipefail
-          BRANCH="${{ github.ref_name }}"
-          BASE="${{ steps.ver.outputs.base }}"
-          N="${{ steps.ver.outputs.build }}"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for attempt in 1 2 3; do
-            git fetch --quiet origin "$BRANCH"
-            git checkout --quiet -B counter "origin/$BRANCH"
-            R=$(grep -oP '^mk2BuildNumber=\K\d+' gradle.properties || echo 0)
-            T=$(( R > N ? R : N ))
-            echo "remote=$R build=$N -> writing $T"
-            sed -i "s/^mk2BuildNumber=.*/mk2BuildNumber=$T/" gradle.properties
-            sed -i "s/^mk2BuildNumberFor=.*/mk2BuildNumberFor=$BASE/" gradle.properties
-            if git diff --quiet; then
-              echo "counter already $T, nothing to write"
-              exit 0
-            fi
-            git commit -am "chore: 构建号 $T ($BASE) [skip ci]"
-            if git push origin "counter:$BRANCH"; then
-              echo "counter persisted as $T"
-              exit 0
-            fi
-            echo "::warning::push failed (attempt $attempt), retrying from the new remote head"
-            sleep 3
-          done
-          echo "::error::could not persist the build number"
-          exit 1

@@ -216,5 +216,16 @@ internal val zhWords: Map<String, String> = mapOf(
     "Sync" to "同步",
     "Resyncs" to "重新同步",
     "Holdover" to "保持",
-    "AA" to "Android Auto"
+    "AA" to "Android Auto",
+
+    // 专辑类型（AlbumType 的 label，库里的筛选芯片直接显示它们）
+    "Compilation" to "合辑",
+    "Live" to "现场",
+    "Soundtrack" to "原声",
+    "Mixtape" to "混音带",
+    "Demo" to "小样",
+    "Bootleg" to "私录",
+    "Remix" to "混音",
+    "Spoken Word" to "有声朗读",
+    "DJ Mix" to "DJ 混音"
 )
